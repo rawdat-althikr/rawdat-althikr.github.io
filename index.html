@@ -1,0 +1,3081 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>منصة رَوضَة الذِّكر - حلقات المساجد والأذكار</title>
+
+    <meta name="theme-color" content="#1b4d3e">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="روضة الذكر">
+
+    <link rel="manifest" href="manifest.json">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+
+    <style>
+        :root {
+            --primary-color: #1b4d3e;
+            --primary-light: #2c6b56;
+            --secondary-color: #c5a880;
+            --secondary-hover: #b3956b;
+            --bg-color: #f0f4f2;
+            --card-bg: #ffffff;
+            --surface-soft: #f8faf9;
+            --surface-info: #eef6f3;
+            --border-color: #e2e8f0;
+            --text-color: #2c3e50;
+            --text-muted: #6c757d;
+            --danger-color: #d9534f;
+            --success-color: #27ae60;
+            --radius-lg: 16px;
+            --radius-md: 10px;
+            --shadow-sm: 0 4px 12px rgba(0,0,0,0.05);
+            --shadow-md: 0 8px 20px rgba(27, 77, 62, 0.12);
+            --font-scale: 1;
+        }
+
+        body.dark-mode {
+            --primary-color: #163d31;
+            --primary-light: #225948;
+            --secondary-color: #d4b88f;
+            --secondary-hover: #c5a880;
+            --bg-color: #0f1715;
+            --card-bg: #182320;
+            --surface-soft: #1e2d29;
+            --surface-info: #1b312a;
+            --border-color: #2c403a;
+            --text-color: #e8f0ed;
+            --text-muted: #9eb3ac;
+            --shadow-sm: 0 4px 14px rgba(0,0,0,0.35);
+            --shadow-md: 0 8px 22px rgba(0,0,0,0.45);
+        }
+
+        * {
+            box-sizing: border-box;
+            font-family: 'Tajawal', sans-serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        html { font-size: calc(16px * var(--font-scale)); }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0 10px 45px 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            user-select: none;
+            transition: background-color 0.25s ease, color 0.25s ease;
+        }
+
+        #offline-banner {
+            display: none;
+            width: 100%;
+            background-color: #e67e22;
+            color: white;
+            text-align: center;
+            padding: 8px 12px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            position: sticky;
+            top: 0;
+            z-index: 1100;
+        }
+
+        /* شريط الإعلان اليومي الموحد من المشرف العام */
+        #global-announcement-bar {
+            display: none;
+            width: 100%;
+            max-width: 740px;
+            background: linear-gradient(135deg, #fef3c7, #fde68a);
+            color: #78350f;
+            border: 1.5px solid #f59e0b;
+            border-radius: var(--radius-md);
+            padding: 10px 14px;
+            margin-top: 8px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            box-shadow: var(--shadow-sm);
+            text-align: right;
+        }
+        body.dark-mode #global-announcement-bar {
+            background: linear-gradient(135deg, #451a03, #78350f);
+            color: #fef3c7;
+            border-color: #d97706;
+        }
+        #global-announcement-bar.visible { display: flex; }
+
+        .top-utility-bar {
+            width: 100%;
+            max-width: 740px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 10px;
+            margin-top: 8px;
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-sm);
+            flex-wrap: wrap;
+        }
+
+        .utility-group { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+
+        .util-btn {
+            background: var(--surface-soft);
+            color: var(--text-color);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 6px 10px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .util-btn:hover { border-color: var(--secondary-color); }
+        .util-btn.admin-trigger {
+            background: linear-gradient(135deg, #854d0e, #a16207);
+            color: #fff;
+            border-color: #854d0e;
+        }
+
+        /* شريط اختيار المسجد والحلقة + نسخ الرابط المباشر */
+        .context-bar {
+            width: 100%;
+            max-width: 740px;
+            background: var(--card-bg);
+            border: 1.5px solid var(--secondary-color);
+            border-radius: var(--radius-md);
+            padding: 10px 12px;
+            margin-top: 8px;
+            display: grid;
+            grid-template-columns: 1fr 1fr auto;
+            gap: 10px;
+            align-items: end;
+            box-shadow: var(--shadow-sm);
+        }
+        @media (max-width: 600px) {
+            .context-bar { grid-template-columns: 1fr; }
+        }
+        .context-field label {
+            display: block;
+            font-size: 0.78rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+            text-align: right;
+        }
+        .context-field select {
+            margin-bottom: 0;
+            max-width: 100%;
+            padding: 8px 10px;
+            font-size: 0.9rem;
+        }
+        .link-share-btn {
+            background: var(--primary-color);
+            color: #fff;
+            border: 1px solid var(--secondary-color);
+            border-radius: var(--radius-md);
+            padding: 9px 12px;
+            font-size: 0.84rem;
+            font-weight: 700;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        .link-share-btn:hover { background: var(--primary-light); }
+
+        .app-nav {
+            position: sticky;
+            top: 0;
+            width: 100%;
+            max-width: 740px;
+            background-color: var(--primary-color);
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+            z-index: 1000;
+            border-bottom: 3px solid var(--secondary-color);
+            border-radius: var(--radius-md);
+            margin-top: 8px;
+            overflow: hidden;
+        }
+
+        .nav-btn {
+            flex: 1 1 100px;
+            padding: 11px 5px;
+            background: none;
+            border: none;
+            color: #d1e2db;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            text-align: center;
+            border-bottom: 3px solid transparent;
+        }
+        .nav-btn.active {
+            color: #ffffff;
+            background-color: rgba(255, 255, 255, 0.14);
+            border-bottom: 3px solid var(--secondary-color);
+        }
+
+        .container {
+            max-width: 740px;
+            width: 100%;
+            background: var(--card-bg);
+            padding: 22px 18px;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            text-align: center;
+            margin-top: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .summary-dashboard {
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-light));
+            color: white;
+            padding: 16px 14px;
+            border-radius: var(--radius-lg);
+            margin-bottom: 18px;
+            box-shadow: var(--shadow-md);
+            border: 2px solid var(--secondary-color);
+        }
+        .summary-dashboard h3 {
+            margin: 0 0 4px 0;
+            font-size: 1.08rem;
+            color: var(--secondary-color);
+            font-weight: 800;
+        }
+        .summary-subtitle {
+            font-size: 0.8rem;
+            color: #d1e2db;
+            margin-bottom: 12px;
+            display: block;
+        }
+        .summary-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));
+            gap: 8px;
+        }
+        .summary-item {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 10px 6px;
+            border-radius: var(--radius-md);
+            text-align: center;
+            border: 1px solid rgba(255, 255, 255, 0.16);
+        }
+        .summary-label { font-size: 0.76rem; color: #d1e2db; display: block; margin-bottom: 4px; font-weight: 500; }
+        .summary-value { font-size: 1.24rem; font-weight: 800; color: #ffffff; display: block; line-height: 1.2; }
+        .summary-unit { font-size: 0.7rem; color: var(--secondary-color); font-weight: 700; }
+
+        .app-section { display: none; animation: fadeIn 0.25s ease-in-out; }
+        .app-section.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 { color: var(--primary-color); margin: 4px 0 4px 0; font-size: 1.48rem; font-weight: 800; }
+        body.dark-mode h1 { color: #7ee2b8; }
+        h2 { color: var(--secondary-color); font-size: 0.96rem; margin-top: 0; margin-bottom: 16px; font-weight: 700; }
+
+        .section-box {
+            background: var(--surface-soft);
+            border-right: 4px solid var(--secondary-color);
+            padding: 14px 16px;
+            margin-bottom: 14px;
+            border-radius: var(--radius-md);
+            text-align: right;
+            border-top: 1px solid var(--border-color);
+            border-bottom: 1px solid var(--border-color);
+            border-left: 1px solid var(--border-color);
+        }
+        .quran-ayah { font-size: 1.12rem; color: var(--primary-color); font-weight: 800; text-align: center; line-height: 1.7; margin: 4px 0; }
+        body.dark-mode .quran-ayah { color: #9ce8c7; }
+        .hadith { font-size: 0.94rem; margin: 8px 0; line-height: 1.65; color: var(--text-color); }
+
+        .counter-box {
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-light));
+            color: white;
+            padding: 26px 18px;
+            border-radius: var(--radius-lg);
+            margin: 16px auto 10px auto;
+            cursor: pointer;
+            transition: transform 0.1s ease, box-shadow 0.2s ease;
+            max-width: 360px;
+            box-shadow: var(--shadow-md);
+            border: 2px solid rgba(197, 168, 128, 0.45);
+        }
+        .counter-box.season-theme {
+            background: linear-gradient(135deg, #78350f, #b45309);
+            border-color: #fde68a;
+        }
+        .counter-box.pulse { transform: scale(1.04); }
+        .counter-box:active { transform: scale(0.96); }
+        .counter-text { font-size: 1.06rem; font-weight: 700; margin-bottom: 10px; display: block; line-height: 1.5; }
+        .counter-number { font-size: 3.6rem; font-weight: 800; display: block; line-height: 1; }
+        .counter-sub { font-size: 0.78rem; color: #d1e2db; margin-top: 8px; display: block; }
+
+        .progress-track {
+            width: 100%; max-width: 360px; height: 8px;
+            background: var(--border-color); border-radius: 99px;
+            margin: 8px auto 0 auto; overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%; width: 0%;
+            background: linear-gradient(90deg, var(--secondary-color), var(--primary-light));
+            transition: width 0.2s ease;
+        }
+
+        .warning { color: var(--danger-color); font-weight: 700; margin-top: 10px; min-height: 24px; font-size: 0.92rem; }
+        .motivation { color: var(--success-color); font-size: 1.08rem; font-weight: 700; margin: 14px 0; display: none; }
+
+        .submission-area {
+            display: none;
+            margin-top: 16px;
+            background: var(--surface-soft);
+            padding: 18px;
+            border-radius: var(--radius-md);
+            border: 1.5px solid var(--secondary-color);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .instruction {
+            background-color: var(--surface-info);
+            color: var(--primary-color);
+            padding: 13px 14px;
+            border-radius: var(--radius-md);
+            font-size: 0.92rem;
+            margin-bottom: 14px;
+            border-right: 4px solid var(--primary-color);
+            line-height: 1.6;
+            text-align: right;
+            font-weight: 500;
+        }
+        body.dark-mode .instruction { color: #b7ebd4; }
+
+        .period-switcher, .honor-subtabs, .sort-mode-bar {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+        .period-btn, .subtab-btn, .sort-btn {
+            flex: 1 1 115px;
+            padding: 9px 10px;
+            border-radius: var(--radius-md);
+            border: 1.5px solid var(--border-color);
+            background: var(--surface-soft);
+            color: var(--text-color);
+            font-weight: 800;
+            font-size: 0.84rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .period-btn.active, .subtab-btn.active, .sort-btn.active {
+            background: var(--primary-color);
+            color: #fff;
+            border-color: var(--secondary-color);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .azkar-toolbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+            font-size: 0.86rem;
+            color: var(--text-muted);
+        }
+
+        .dhikr-card {
+            background: var(--card-bg);
+            border: 1.5px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 14px 15px;
+            margin-bottom: 10px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.96rem;
+            font-weight: 700;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+        }
+        .dhikr-card:hover { border-color: var(--secondary-color); }
+        .dhikr-card:active { transform: scale(0.985); }
+        .dhikr-text { text-align: right; flex-grow: 1; line-height: 1.65; color: var(--text-color); }
+        .dhikr-card.completed { background-color: var(--surface-info); border-color: var(--primary-color); opacity: 0.82; }
+        .dhikr-card.period-specific { border-right: 4px solid var(--secondary-color); }
+
+        .counter-badge {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 4px 11px;
+            border-radius: 20px;
+            font-size: 0.82rem;
+            margin-right: 8px;
+            min-width: 45px;
+            text-align: center;
+            display: inline-block;
+            font-weight: 700;
+        }
+        .checkmark {
+            width: 28px; height: 28px;
+            border: 2px solid #cbd5e1;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 14px; color: transparent; transition: all 0.2s ease;
+            margin-right: 12px; flex-shrink: 0;
+        }
+        .dhikr-card.completed .checkmark { background-color: var(--primary-color); border-color: var(--primary-color); color: white; }
+
+        .success-box {
+            display: none;
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-light));
+            color: white;
+            padding: 22px 18px;
+            border-radius: var(--radius-lg);
+            margin-top: 20px;
+            box-shadow: var(--shadow-md);
+            border: 2px solid var(--secondary-color);
+        }
+
+        select, input[type="text"], input[type="number"], input[type="password"], input[type="email"] {
+            padding: 10px 12px;
+            font-size: 0.94rem;
+            width: 100%;
+            max-width: 380px;
+            border-radius: var(--radius-md);
+            border: 1.5px solid var(--border-color);
+            background: var(--card-bg);
+            color: var(--text-color);
+            margin-bottom: 10px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        select:focus, input:focus { border-color: var(--secondary-color); }
+
+        button.action-btn {
+            background-color: var(--secondary-color);
+            color: #1a2421;
+            border: none;
+            padding: 11px 28px;
+            font-size: 1rem;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 800;
+            transition: 0.2s;
+            box-shadow: 0 4px 12px rgba(197, 168, 128, 0.35);
+        }
+        button.action-btn:hover { background-color: var(--secondary-hover); }
+        button.action-btn:disabled { background-color: #94a3b8; color: #fff; cursor: not-allowed; box-shadow: none; }
+
+        .leaderboard { margin-top: 26px; width: 100%; overflow-x: auto; }
+        .leaderboard h3 {
+            color: var(--primary-color);
+            border-bottom: 2px solid var(--secondary-color);
+            padding-bottom: 8px;
+            font-size: 1.05rem;
+            font-weight: 800;
+        }
+        body.dark-mode .leaderboard h3 { color: #8be5bf; }
+
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.89rem; }
+        th, td { padding: 9px 6px; border: 1px solid var(--border-color); text-align: center; }
+        th { background-color: var(--primary-color); color: white; font-weight: 700; }
+        tr:nth-child(even) { background-color: var(--surface-soft); }
+        .top-student { font-weight: bold; background-color: rgba(254, 240, 138, 0.22) !important; }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 8px;
+            font-size: 0.72rem;
+            border-radius: 20px;
+            margin: 2px;
+            font-weight: 700;
+        }
+        .badge-gold { background-color: #fef08a; color: #854d0e; border: 1px solid #fde047; }
+        .badge-silver { background-color: #f1f5f9; color: #334155; border: 1px solid #cbd5e1; }
+        .badge-bronze { background-color: #ffedd5; color: #9a3412; border: 1px solid #fed7aa; }
+        .badge-diligent { background-color: #fee2e2; color: #dc2626; border: 1px solid #fca5a5; }
+        .badge-streak { background-color: #e0f2fe; color: #0369a1; border: 1px solid #7dd3fc; }
+        .badge-season { background-color: #fef3c7; color: #92400e; border: 1px solid #f59e0b; }
+        .badge-meta { background-color: var(--surface-info); color: var(--primary-color); border: 1px solid var(--border-color); }
+        body.dark-mode .badge-meta { color: #9ce8c7; }
+
+        .points-text { color: var(--primary-color); font-size: 1.05rem; font-weight: 800; }
+        body.dark-mode .points-text { color: #7ee2b8; }
+        .time-text { color: var(--text-muted); font-size: 0.75rem; font-weight: 500; }
+
+        .podium-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+            margin: 14px 0 18px 0;
+        }
+        .podium-card {
+            background: var(--surface-soft);
+            border: 2px solid var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: 14px 10px;
+            text-align: center;
+        }
+        .podium-card.first {
+            border-color: #eab308;
+            background: linear-gradient(180deg, rgba(254, 240, 138, 0.2), var(--surface-soft));
+        }
+        .podium-rank { font-size: 1.7rem; margin-bottom: 4px; }
+        .podium-name { font-weight: 800; font-size: 0.98rem; margin-bottom: 4px; }
+        .podium-meta { font-size: 0.76rem; color: var(--text-muted); margin-bottom: 6px; }
+        .podium-score { font-size: 1.18rem; font-weight: 800; color: var(--primary-color); }
+        body.dark-mode .podium-score { color: #7ee2b8; }
+
+        .honor-filter-box {
+            display: none;
+            background: var(--surface-soft);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 12px;
+            margin-bottom: 12px;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .honor-filter-box.visible { display: flex; }
+
+        /* Modals */
+        .modal-backdrop {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.62);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+            padding: 14px;
+            overflow-y: auto;
+        }
+        .modal-backdrop.open { display: flex; }
+        .modal-box {
+            background: var(--card-bg);
+            color: var(--text-color);
+            width: 100%;
+            max-width: 630px;
+            max-height: 90vh;
+            overflow-y: auto;
+            border-radius: var(--radius-lg);
+            padding: 20px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.35);
+            border: 1.5px solid var(--secondary-color);
+            text-align: right;
+        }
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--border-color);
+            padding-bottom: 10px;
+            margin-bottom: 14px;
+        }
+        .modal-header h3 { margin: 0; color: var(--primary-color); font-size: 1.12rem; }
+        body.dark-mode .modal-header h3 { color: #8be5bf; }
+        .close-modal-btn { background: transparent; border: none; font-size: 1.4rem; cursor: pointer; color: var(--text-muted); padding: 2px 8px; }
+
+        .admin-card {
+            background: var(--surface-soft);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: 14px;
+            margin-bottom: 14px;
+        }
+        .admin-card h4 { margin: 0 0 10px 0; font-size: 0.95rem; color: var(--secondary-color); }
+        .role-pill {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 99px;
+            font-size: 0.8rem;
+            font-weight: 800;
+            background: var(--primary-color);
+            color: #fff;
+        }
+        .role-pill.sub { background: #0369a1; }
+
+        .btn-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+        .admin-btn { background-color: #854d0e; color: white; border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 0.86rem; }
+        .danger-btn { background-color: #dc2626; color: white; border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 0.86rem; }
+        .success-admin-btn { background-color: #059669; color: white; border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 0.86rem; }
+        .info-admin-btn { background-color: #0284c7; color: white; border: none; padding: 8px 14px; border-radius: 8px; cursor: pointer; font-weight: 700; font-size: 0.86rem; }
+
+        .audit-list {
+            max-height: 210px;
+            overflow-y: auto;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            background: var(--card-bg);
+            padding: 6px;
+            font-size: 0.8rem;
+        }
+        .audit-item {
+            padding: 7px 8px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .audit-item:last-child { border-bottom: none; }
+
+        .cert-preview-wrap {
+            margin-top: 12px;
+            text-align: center;
+            display: none;
+        }
+        .cert-preview-wrap canvas {
+            max-width: 100%;
+            height: auto;
+            border-radius: 10px;
+            border: 2px solid var(--secondary-color);
+            box-shadow: var(--shadow-md);
+        }
+
+        .checkbox-label { display: flex; align-items: center; gap: 8px; font-size: 0.86rem; margin: 7px 0; cursor: pointer; }
+
+        #toast-container {
+            position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+            z-index: 3000; display: flex; flex-direction: column; gap: 8px;
+            width: 92%; max-width: 440px; pointer-events: none;
+        }
+        .toast {
+            background: #1e293b; color: #fff; padding: 12px 16px; border-radius: 12px;
+            font-size: 0.88rem; font-weight: 700; box-shadow: 0 8px 25px rgba(0,0,0,0.28);
+            border-right: 4px solid var(--secondary-color); animation: slideUp 0.25s ease; text-align: right;
+        }
+        .toast.success { border-right-color: #10b981; }
+        .toast.error { border-right-color: #ef4444; }
+        .toast.warn { border-right-color: #f59e0b; }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
+
+        .footer-note { font-size: 0.82rem; color: var(--text-muted); margin-top: 26px; font-weight: 500; }
+    </style>
+</head>
+<body>
+
+<div id="offline-banner">⚠️ أنت غير متصل بالإنترنت حالياً - سيتم حفظ نقاطك ومزامنتها فور عودة الاتصال!</div>
+
+<!-- شريط الأدوات العلوي -->
+<div class="top-utility-bar">
+    <div class="utility-group">
+        <button class="util-btn" id="toggle-dark-btn">🌙 الوضع الليلي</button>
+        <button class="util-btn" id="font-dec-btn">A-</button>
+        <button class="util-btn" id="font-inc-btn">A+</button>
+        <button class="util-btn" id="toggle-vib-btn">📳 الاهتزاز</button>
+    </div>
+    <div class="utility-group">
+        <button class="util-btn admin-trigger" id="open-admin-btn">🔐 الإدارة والمشرفون</button>
+    </div>
+</div>
+
+<!-- شريط الإعلان اليومي الموحد -->
+<div id="global-announcement-bar" class="visible">
+    <span id="global-announcement-text">📢 تذكير: لا تنسوا أذكار الصباح والمساء والإكثار من الصلاة على النبي ﷺ في هذا اليوم المبارك!</span>
+    <button class="util-btn" id="dismiss-announcement-btn" style="padding:3px 8px; font-size:0.76rem;">إخفاء</button>
+</div>
+
+<!-- شريط اختيار المسجد والحلقة + نسخ الرابط المباشر -->
+<div class="context-bar">
+    <div class="context-field">
+        <label for="active-mosque-select">🕌 المسجد الحالي:</label>
+        <select id="active-mosque-select"></select>
+    </div>
+    <div class="context-field">
+        <label for="active-ring-select">📚 الحلقة الحالية:</label>
+        <select id="active-ring-select"></select>
+    </div>
+    <button class="link-share-btn" id="copy-ring-deeplink-btn" title="نسخ رابط مباشر يفتح هذه الحلقة تلقائياً">🔗 رابط الحلقة</button>
+</div>
+
+<!-- شريط التنقل الرئيسي -->
+<div class="app-nav" id="app-nav">
+    <button class="nav-btn active" data-tab="prayer-section">📿 الصلاة على النبي</button>
+    <button class="nav-btn" data-tab="azkar-section">📖 الأذكار اليومية</button>
+    <button class="nav-btn" data-tab="tahleel-section">✨ ذكر التوحيد</button>
+    <button class="nav-btn" data-tab="tasbih-section">🌿 التسبيح</button>
+    <button class="nav-btn" data-tab="season-section">🌙 التحدي الموسمي</button>
+    <button class="nav-btn" data-tab="honor-section">🏆 لائحة الشرف</button>
+</div>
+
+<div class="container">
+
+    <!-- بطاقة الإنجاز الجماعي -->
+    <div class="summary-dashboard">
+        <h3>📊 إنجاز منصة رَوضَة الذِّكر الجماعي</h3>
+        <span class="summary-subtitle" id="summary-context-label">مجموع إنجازات جميع المساجد والحلقات في التطبيق</span>
+        <div class="summary-grid">
+            <div class="summary-item">
+                <span class="summary-label">📿 الصلاة على النبي</span>
+                <span class="summary-value" id="total-prayer-points">0</span>
+                <span class="summary-unit">صلاة</span>
+            </div>
+            <div class="summary-item">
+                <span class="summary-label">📖 الأذكار اليومية</span>
+                <span class="summary-value" id="total-azkar-points">0</span>
+                <span class="summary-unit">نقطة أذكار</span>
+            </div>
+            <div class="summary-item">
+                <span class="summary-label">✨ ذكر التوحيد</span>
+                <span class="summary-value" id="total-tahleel-points">0</span>
+                <span class="summary-unit">تهليلة</span>
+            </div>
+            <div class="summary-item">
+                <span class="summary-label">🌿 التسبيح</span>
+                <span class="summary-value" id="total-tasbih-points">0</span>
+                <span class="summary-unit">تسبيحة</span>
+            </div>
+            <div class="summary-item">
+                <span class="summary-label">🌙 التحدي الموسمي</span>
+                <span class="summary-value" id="total-season-points">0</span>
+                <span class="summary-unit">نقطة موسمية</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- القسم الأول: الصلاة على النبي -->
+    <div id="prayer-section" class="app-section active">
+        <h1 class="dynamic-mosque-title">معهد مسجد الفاروق</h1>
+        <h2 class="dynamic-ring-title">الحلقة رقم (3) - الفئة (أ) - المشرف: أ. خالد حاميش</h2>
+
+        <div class="section-box" style="text-align: center;">
+            <p class="quran-ayah">"إِنَّ اللَّهَ وَمَلَائِكَتَهُ يُصَلُّونَ عَلَى النَّبِيِّ ۚ يَا أَيُّهَا الَّذِينَ آمَنُوا صَلُّوا عَلَيْهِ وَسَلِّمُوا تَسْلِيمًا"</p>
+        </div>
+
+        <div class="section-box">
+            <p class="hadith"><strong>الحديث الأول:</strong> عَنْ أَبِي هُرَيْرَةَ أَنَّ رَسُولَ اللَّهِ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ قَالَ : " مَنْ صَلَّى عَلَيَّ وَاحِدَةً صَلَّى اللَّهُ عَلَيْهِ عشْرًا ".</p>
+            <p class="hadith"><strong>الحديث الثاني:</strong> عَنْ عَبْدِ اللَّهِ بْنِ مَسْعُودٍ أَنَّ رَسُولَ اللَّهِ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ قَالَ : " أَوْلَى النَّاسِ بِي يَوْمَ الْقِيَامَةِ أَكْثَرُهُمْ عَلَيَّ صَلَاةً ".</p>
+            <p class="hadith"><strong>جزاء كثرة الصلاة عليه:</strong> قَالَ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ: " تُكْفَى هَمَّكَ وَيُغْفَر لَكَ ذَنْبُكَ ".</p>
+        </div>
+
+        <div class="section-box">
+            <p class="hadith"><strong>سؤال:</strong> ما معنى اللهم صل وسلم على نبينا محمد؟</p>
+            <p class="hadith"><strong>الجواب:</strong> يا ربّ، ارفع قدر رسولنا ومجّده في الملأ الأعلى، واجعله سالماً ومحمياً من كل سوء ونقص في دعوته وأمته.</p>
+        </div>
+
+        <div class="counter-box" id="click-box-prayer">
+            <span class="counter-text">اللهمَّ صلِّ وسلِّم على نبيِّنا محمَّد</span>
+            <span class="counter-number" id="counter-display-prayer">0</span>
+            <span class="counter-sub">الهدف: 100 مرة (فاصل ثانيتين للخشوع)</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="progress-prayer"></div></div>
+
+        <p class="warning" id="cooldown-warning-prayer"></p>
+        <p class="motivation" id="motivation-msg-prayer">✨ هنيئاً لك! "من صلى عليّ واحدة صلى الله عليه بها عشراً" استمر بارك الله فيك! ✨</p>
+
+        <div class="submission-area" id="submission-area-prayer">
+            <h3>أحسنت! لقد أتممت 100 صلاة</h3>
+            <p>اختر اسمك لإضافة نقطة إلى رصيدك في الحلقة المختارة:</p>
+            <select id="student-select-prayer"><option value="">-- اختر اسمك من القائمة --</option></select>
+            <br>
+            <button id="submit-btn-prayer" class="action-btn">إرسال النقطة 🚀</button>
+        </div>
+
+        <div class="leaderboard">
+            <h3>🏆 صدارة الحلقة المختارة - الصلاة على النبي (مباشر 🌐)</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 18%;">المركز</th>
+                        <th style="width: 54%;">اسم الطالب والأوسمة</th>
+                        <th style="width: 28%;">مجموع النقاط</th>
+                    </tr>
+                </thead>
+                <tbody id="leaderboard-body-prayer">
+                    <tr><td colspan="3" style="color:var(--text-muted);">جاري تحميل البيانات... ⏳</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- القسم الثاني: الأذكار اليومية -->
+    <div id="azkar-section" class="app-section">
+        <h1 class="dynamic-mosque-title">معهد مسجد الفاروق</h1>
+        <h2 class="dynamic-ring-title">الحلقة رقم (3) - الفئة (أ) - المشرف: أ. خالد حاميش</h2>
+
+        <div class="period-switcher">
+            <button class="period-btn active" id="period-morning-btn" data-period="morning">☀️ أذكار الصباح</button>
+            <button class="period-btn" id="period-evening-btn" data-period="evening">🌙 أذكار المساء</button>
+        </div>
+
+        <div class="instruction">
+            اقرأ الذكر بتأنٍ وخشوع ثم اضغط على المستطيل لتكراره بالعدد المطلوب. يُحفظ تقدمك تلقائياً، والحد الأقصى نقطتان يومياً (نقطة للصباح ونقطة للمساء).
+        </div>
+
+        <div class="azkar-toolbar">
+            <span id="azkar-progress-label">التقدم: 0 من 13 ذكراً</span>
+            <button class="util-btn" id="reset-azkar-progress-btn">🔄 إعادة تعيين الأذكار</button>
+        </div>
+
+        <p class="warning" id="cooldown-warning-azkar" style="margin-top:0; margin-bottom:10px;"></p>
+
+        <div id="azkar-cards-container">
+            <div class="dhikr-card period-specific" data-index="0" data-required="1" data-current="1" data-delay="6000">
+                <div class="dhikr-text"><span id="period-opening-dhikr">أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير</span> <span class="counter-badge">المتبقي: 1</span></div>
+                <div class="checkmark">✓</div>
+            </div>
+            <div class="dhikr-card" data-index="1" data-required="1" data-current="1" data-delay="10000">
+                <div class="dhikr-text">آية الكرسي <span class="counter-badge">المتبقي: 1</span></div>
+                <div class="checkmark">✓</div>
+            </div>
+            <div class="dhikr-card" data-index="2" data-required="3" data-current="3" data-delay="3500">
+                <div class="dhikr-text">سورة الإخلاص <span class="counter-badge">المتبقي: 3</span></div>
+                <div class="checkmark">✓</div>
+            </div>
+            <div class="dhikr-card" data-index="3" data-required="3" data-current="3" data-delay="4000">
+                <div class="dhikr-text">سورة الفلق <span class="counter-badge">المتبقي: 3</span></div>
+                <div class="checkmark">✓</div>
+            </div>
+            <div class="dhikr-card" data-index="4" data-required="3" data-current="3" data-delay="4000">
+                <div class="dhikr-text">سورة الناس <span class="counter-badge">المتبقي: 3</span></div>
+                <div class="checkmark">✓</div>
+            </div>
+            <div class="dhikr-card" data-index="5" data-required="3" data-current="3" data-delay="2500">
+                <div class="dhikr-text">رضيت بالله رباً، وبالإسلام ديناً، وبمحمدٍ ﷺ نبياً <span class="counter-badge">المتبقي: 3</span></div>
+                <div class="checkmark">✓</div>
+            </div>
+            <div class="dhikr-card" data-index="6" data-required="100" data-current="100" data-delay="900">
+                <div class="dhikr-text">سبحان الله وبحمده <span class="counter-badge">المتبقي: 100</span></div>
+                <div class="checkmark">✓</div>
+            </div>
+            <div class="dhikr-card" data-index="7" data-required="7" data-current="7" data-delay="2500">
+                <div class="dhikr-text">حسبي الله لا إله إلا هو عليه توكلت وهو رب العرش العظيم <span class="counter-badge">المتبقي: 7</span></div>
+                <div class="checkmark">✓</div>
+            </div>
+            <div class="dhikr-card" data-index="8" data-required="10" data-current="10" data-delay="1500">
+                <div class="dhikr-text">اللهم صلِّ وسلم على نبينا محمد <span class="counter-badge">المتبقي: 10</span></div>
+                <div class="checkmark">✓</div>
+            </div>
+            <div class="dhikr-card" data-index="9" data-required="1" data-current="1" data-delay="8000">
+                <div class="dhikr-text">اللهم أنت ربي لا إله إلا أنت خلقتني وأنا عبدك وأنا على عهدك ووعدك ما استطعت أعوذ بك من شر ما صنعت أبوء لك بنعمتك علي وأبوء بذنبي فاغفر لي فإنه لا يغفر الذنوب إلا أنت <span class="counter-badge">المتبقي: 1</span></div>
+                <div class="checkmark">✓</div>
+            </div>
+            <div class="dhikr-card" data-index="10" data-required="3" data-current="3" data-delay="3000">
+                <div class="dhikr-text">اللهم عافني في بدني، اللهم عافني في سمعي، اللهم عافني في بصري، لا إله إلا أنت <span class="counter-badge">المتبقي: 3</span></div>
+                <div class="checkmark">✓</div>
+            </div>
+            <div class="dhikr-card" data-index="11" data-required="3" data-current="3" data-delay="3000">
+                <div class="dhikr-text">اللهم إني أعوذ بك من الكفر والفقر، وأعوذ بك من عذاب القبر لا إله إلا أنت <span class="counter-badge">المتبقي: 3</span></div>
+                <div class="checkmark">✓</div>
+            </div>
+            <div class="dhikr-card" data-index="12" data-required="3" data-current="3" data-delay="3000">
+                <div class="dhikr-text">يا حي يا قيوم برحمتك أستغيث، أصلح لي شأني كله، ولا تكلني إلى نفسي طرفة عين <span class="counter-badge">المتبقي: 3</span></div>
+                <div class="checkmark">✓</div>
+            </div>
+        </div>
+
+        <div class="success-box" id="success-box-azkar">
+            <h3>🎉 بَارَكَ اللهُ فِيْك 🎉</h3>
+            <p id="azkar-success-period-msg">أحسنت يا بطل! لقد أتممت قراءة أذكار الصباح كاملة. الآن اختر اسمك لتسجيل النقطة:</p>
+            <select id="student-select-azkar"><option value="">-- اختر اسمك من القائمة --</option></select>
+            <br>
+            <button id="submitBtnAzkar" class="action-btn">إرسال النقطة 🚀</button>
+        </div>
+
+        <div class="leaderboard">
+            <h3>🏆 صدارة الحلقة المختارة - الأذكار اليومية (مباشر 🌐)</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 14%;">المركز</th>
+                        <th style="width: 46%;">اسم الطالب والأوسمة</th>
+                        <th style="width: 18%;">النقاط</th>
+                        <th style="width: 22%;">آخر تحديث ⏰</th>
+                    </tr>
+                </thead>
+                <tbody id="leaderboard-body-azkar">
+                    <tr><td colspan="4" style="color:var(--text-muted);">جاري تحميل بيانات الأذكار... ⏳</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- القسم الثالث: ذكر التوحيد -->
+    <div id="tahleel-section" class="app-section">
+        <h1 class="dynamic-mosque-title">معهد مسجد الفاروق</h1>
+        <h2 class="dynamic-ring-title">الحلقة رقم (3) - الفئة (أ) - المشرف: أ. خالد حاميش</h2>
+
+        <div class="section-box" style="text-align: center;">
+            <p class="quran-ayah">"فَاعْلَمْ أَنَّهُ لَا إِلَهَ إِلَّا اللَّهُ وَاسْتَغْفِرْ لِذَنْبِكَ"</p>
+        </div>
+
+        <div class="section-box">
+            <p class="hadith"><strong>الحديث الأول:</strong> عَن عبد الله بن عمرو بن العاص رضي الله عنهما، أن النبي ﷺ قال: «مَن قال لا إلَهَ إلَّا اللَّهُ وَحْدَهُ لا شَرِيكَ لَهُ، لَهُ المُلْكُ وَلَهُ الحَمْدُ وَهو علَى كُلِّ شيءٍ قَدِيرٌ، مِائَةَ مَرَّةٍ في يَومٍ، لَمْ يَأْتِ أَحَدٌ يَوْمَ القِيَامَةِ بأَفْضَلَ ممَّا جَاءَ به، إلَّا مَن قالَ أَكْثَرَ ممَّا قالَ».</p>
+            <p class="hadith"><strong>الحديث الثاني:</strong> عَن أبي هريرة رضي الله عنه، أن رسول الله ﷺ قال: «مَن قالَ: لا إلَهَ إلَّا اللَّهُ وَحْدَهُ لا شَرِيكَ لَهُ، لَهُ المُلْكُ وَلَهُ الحَمْدُ وَهو علَى كُلِّ شيءٍ قَدِيرٌ، في يَومٍ مِائَةَ مَرَّةٍ، كانَتْ لَهُ عَدْلَ عَشْرِ رِقَابٍ، وَكُتِبَتْ لَهُ مِائَةُ حَسَنَةٍ، وَمُحِيَتْ عَنْهُ مِائَةُ سَيِّئَةٍ، وَكانَتْ لَهُ حِرْزاً مِنَ الشَّيْطَانِ يَوْمَهُ ذلكَ حَتَّى يُمْسِيَ، وَلَمْ يَأْتِ أَحَدٌ بأَفْضَلَ ممَّا جَاءَ به إلَّا أَحَدٌ عَمِلَ أَكْثَرَمِن ذلكَ».</p>
+            <p class="hadith"><strong>الحديث الثالث:</strong> عَن النبي ﷺ أنه قال: «خَيْرُ الدُّعَاءِ دُعَاءُ يَوْمِ عَرَفَةَ، وَخَيْرُ مَا قُلْتُ أَنَا وَالنَّبِيُّونَ مِنْ قَبْلِي: لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ».</p>
+        </div>
+
+        <div class="counter-box" id="click-box-tahleel">
+            <span class="counter-text">لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير</span>
+            <span class="counter-number" id="counter-display-tahleel">0</span>
+            <span class="counter-sub">الهدف: 100 مرة (فاصل ثانيتين للخشوع)</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="progress-tahleel"></div></div>
+
+        <p class="warning" id="cooldown-warning-tahleel"></p>
+        <p class="motivation" id="motivation-msg-tahleel">✨ هنيئاً لك! أتممت ذكر التوحيد 100 مرة بنجاح! ✨</p>
+
+        <div class="submission-area" id="submission-area-tahleel">
+            <h3>أحسنت! لقد أتممت 100 مرة</h3>
+            <p>اختر اسمك لإضافة نقطة إلى رصيدك في الحلقة المختارة:</p>
+            <select id="student-select-tahleel"><option value="">-- اختر اسمك من القائمة --</option></select>
+            <br>
+            <button id="submit-btn-tahleel" class="action-btn">إرسال النقطة 🚀</button>
+        </div>
+
+        <div class="leaderboard">
+            <h3>🏆 صدارة الحلقة المختارة - ذكر التوحيد (مباشر 🌐)</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 18%;">المركز</th>
+                        <th style="width: 54%;">اسم الطالب والأوسمة</th>
+                        <th style="width: 28%;">مجموع النقاط</th>
+                    </tr>
+                </thead>
+                <tbody id="leaderboard-body-tahleel">
+                    <tr><td colspan="3" style="color:var(--text-muted);">جاري تحميل البيانات... ⏳</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- القسم الرابع: التسبيح -->
+    <div id="tasbih-section" class="app-section">
+        <h1 class="dynamic-mosque-title">معهد مسجد الفاروق</h1>
+        <h2 class="dynamic-ring-title">الحلقة رقم (3) - الفئة (أ) - المشرف: أ. خالد حاميش</h2>
+
+        <div class="section-box" style="text-align: center;">
+            <p class="quran-ayah">"وَسَبِّحْ بِحَمْدِ رَبِّكَ قَبْلَ طُلُوعِ الشَّمْسِ وَقَبْلَ الْغُرُوبِ"</p>
+        </div>
+
+        <div class="section-box">
+            <p class="hadith"><strong>الحديث الشريف:</strong> عَن أبي هريرة رضي الله عنه، أن رسول الله ﷺ قال: «مَن قالَ: سُبْحَانَ اللَّهِ وَبِحَمْدِهِ، في يَوْمٍ مِائَةَ مَرَّةٍ، حُطَّتْ خَطَايَاهُ وَإنْ كانتْ مِثْلَ زَبَدِ البَحْرِ».</p>
+        </div>
+
+        <div class="counter-box" id="click-box-tasbih">
+            <span class="counter-text">سبحان الله وبحمده</span>
+            <span class="counter-number" id="counter-display-tasbih">0</span>
+            <span class="counter-sub">الهدف: 100 مرة (فاصل ثانية واحدة للخشوع)</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" id="progress-tasbih"></div></div>
+
+        <p class="warning" id="cooldown-warning-tasbih"></p>
+        <p class="motivation" id="motivation-msg-tasbih">✨ هنيئاً لك! أتممت التسبيح 100 مرة وحُطت خطاياك ولو كانت مثل زبد البحر! ✨</p>
+
+        <div class="submission-area" id="submission-area-tasbih">
+            <h3>أحسنت! لقد أتممت 100 تسبيحة</h3>
+            <p>اختر اسمك لإضافة نقطة إلى رصيدك في الحلقة المختارة:</p>
+            <select id="student-select-tasbih"><option value="">-- اختر اسمك من القائمة --</option></select>
+            <br>
+            <button id="submit-btn-tasbih" class="action-btn">إرسال النقطة 🚀</button>
+        </div>
+
+        <div class="leaderboard">
+            <h3>🏆 صدارة الحلقة المختارة - التسبيح (مباشر 🌐)</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 18%;">المركز</th>
+                        <th style="width: 54%;">اسم الطالب والأوسمة</th>
+                        <th style="width: 28%;">مجموع النقاط</th>
+                    </tr>
+                </thead>
+                <tbody id="leaderboard-body-tasbih">
+                    <tr><td colspan="3" style="color:var(--text-muted);">جاري تحميل البيانات... ⏳</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- القسم الخامس: المسابقة الموسمية المؤقتة -->
+    <div id="season-section" class="app-section">
+        <h1 id="season-title-display">🌙 التحدي الموسمي: سباق ليلة الجمعة</h1>
+        <h2 id="season-badge-subtitle">وسام الموسم الخاص: 🏅 فارس الجمعة</h2>
+
+        <div id="season-inactive-notice" class="section-box" style="display:none; text-align:center;">
+            <p class="hadith">لا يوجد تحدٍ موسمي مفعّل حالياً. ترقبوا إطلاق التحدي القادم من المشرف العام!</p>
+        </div>
+
+        <div id="season-active-area">
+            <div class="section-box" style="text-align: center;">
+                <p class="hadith" id="season-desc-display" style="margin:0;">أكثروا من الذكر في هذا الموسم المبارك لنيل وسام التحدي الموسمي ورفع رصيدكم في المنصة!</p>
+            </div>
+
+            <div class="counter-box season-theme" id="click-box-season">
+                <span class="counter-text" id="season-dhikr-text">اللهمَّ صلِّ وسلِّم وبارك على نبيِّنا محمَّد</span>
+                <span class="counter-number" id="counter-display-season">0</span>
+                <span class="counter-sub" id="season-target-sub">الهدف: 50 مرة لنيل نقطة موسمية</span>
+            </div>
+            <div class="progress-track"><div class="progress-fill" id="progress-season"></div></div>
+
+            <p class="warning" id="cooldown-warning-season"></p>
+            <p class="motivation" id="motivation-msg-season">✨ ما شاء الله! أتممت ورد التحدي الموسمي بنجاح! ✨</p>
+
+            <div class="submission-area" id="submission-area-season">
+                <h3>🎉 أحسنت! أتممت ورد التحدي الموسمي</h3>
+                <p>اختر اسمك لإضافة نقطة موسمية والحصول على وسام الموسم:</p>
+                <select id="student-select-season"><option value="">-- اختر اسمك من القائمة --</option></select>
+                <br>
+                <button id="submit-btn-season" class="action-btn">إرسال النقطة الموسمية 🚀</button>
+            </div>
+        </div>
+
+        <div class="leaderboard">
+            <h3>🏆 صدارة التحدي الموسمي (على مستوى الحلقة المختارة 🌐)</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 18%;">المركز</th>
+                        <th style="width: 54%;">اسم الطالب ووسام الموسم</th>
+                        <th style="width: 28%;">النقاط الموسمية</th>
+                    </tr>
+                </thead>
+                <tbody id="leaderboard-body-season">
+                    <tr><td colspan="3" style="color:var(--text-muted);">جاري التحميل... ⏳</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- القسم السادس: لائحة الشرف الشاملة (5 تقسيمات + معيار العدالة) -->
+    <div id="honor-section" class="app-section">
+        <h1>🏆 لائحة الشرف - منصة رَوضَة الذِّكر</h1>
+        <h2>التنافس العام بين المساجد والحلقات والطلاب</h2>
+
+        <div class="honor-subtabs" id="honor-subtabs">
+            <button class="subtab-btn active" data-honor="mosques">🕌 أفضل المساجد</button>
+            <button class="subtab-btn" data-honor="rings">📚 أفضل الحلقات</button>
+            <button class="subtab-btn" data-honor="all_students">🌟 أفضل الطلاب (التطبيق)</button>
+            <button class="subtab-btn" data-honor="by_mosque">🕌 طلاب كل مسجد</button>
+            <button class="subtab-btn" data-honor="by_ring">📚 طلاب كل حلقة</button>
+        </div>
+
+        <!-- معيار العدالة للمساجد والحلقات -->
+        <div class="sort-mode-bar" id="honor-fairness-bar">
+            <button class="sort-btn active" data-sort="total">📊 الترتيب بالمجموع الكلي</button>
+            <button class="sort-btn" data-sort="avg">⚖️ الترتيب بمتوسط الطالب (للعدالة)</button>
+        </div>
+
+        <div class="honor-filter-box" id="honor-filter-box">
+            <select id="honor-mosque-filter" style="max-width:250px; margin-bottom:0;"></select>
+            <select id="honor-ring-filter" style="max-width:250px; margin-bottom:0; display:none;"></select>
+        </div>
+
+        <div class="podium-grid" id="honor-podium"></div>
+
+        <div class="leaderboard" style="margin-top:8px;">
+            <h3 id="honor-table-title">🕌 ترتيب أفضل المساجد في التطبيق</h3>
+            <table>
+                <thead id="honor-table-head"></thead>
+                <tbody id="honor-table-body"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="footer-note">منصة رَوضَة الذِّكر لحلقات المساجد - الإشراف العام: أ. خالد حاميش</div>
+</div>
+
+<!-- نافذة الإدارة والمشرفين (مشرف عام + مشرف فرعي) -->
+<div class="modal-backdrop" id="admin-modal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3>🔐 لوحة الإدارة والصلاحيات</h3>
+            <button class="close-modal-btn" id="close-admin-btn" aria-label="إغلاق">✕</button>
+        </div>
+
+        <div id="admin-auth-section">
+            <p style="font-size:0.88rem; color:var(--text-muted); margin-top:0; line-height:1.6;">
+                سجّل الدخول بحسابك في <strong>Firebase Authentication</strong>. يتعرّف النظام تلقائياً على صلاحيتك (<strong>مشرف عام</strong> أو <strong>مشرف فرعي</strong> لمسجد محدد).
+            </p>
+            <input type="email" id="admin-email-input" placeholder="البريد الإلكتروني للمشرف">
+            <br>
+            <input type="password" id="admin-pass-input" placeholder="كلمة المرور">
+            <div class="btn-row">
+                <button class="admin-btn" id="admin-login-submit">تسجيل الدخول 🔓</button>
+            </div>
+            <p id="admin-auth-msg" style="font-size:0.84rem; color:var(--danger-color); margin-top:8px;"></p>
+
+            <div id="local-preview-auth-box" class="admin-card" style="margin-top:14px; display:none;">
+                <h4>🧪 معاينة الصلاحيات محلياً (قبل ربط Firebase Auth)</h4>
+                <p style="font-size:0.82rem; color:var(--text-muted); margin:0 0 8px 0;">
+                    جرّب الفرق بين لوحة المشرف العام ولوحة المشرف الفرعي هنا؛ يختفي هذا القسم تلقائياً فور وضع <code>apiKey</code> الحقيقي.
+                </p>
+                <div class="btn-row">
+                    <button class="admin-btn" id="demo-super-admin-btn">معاينة كـ مشرف عام 👑</button>
+                    <button class="info-admin-btn" id="demo-sub-admin-btn">معاينة كـ مشرف فرعي (مسجد الفاروق) 🕌</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="admin-dashboard-section" style="display:none;">
+            <div class="btn-row" style="justify-content:space-between; margin-bottom:14px;">
+                <div>
+                    <span class="role-pill" id="admin-role-pill">👑 مشرف عام</span>
+                    <span style="font-size:0.82rem; color:var(--text-muted); margin-right:6px;" id="admin-user-label"></span>
+                </div>
+                <button class="danger-btn" id="admin-logout-btn">تسجيل الخروج</button>
+            </div>
+
+            <!-- 1. الإعلان اليومي الموحد (للمشرف العام فقط) -->
+            <div class="admin-card super-only">
+                <h4>📢 الإعلان أو الرسالة اليومية الموحدة لجميع المساجد</h4>
+                <input type="text" id="admin-announcement-input" placeholder="اكتب حديثاً يومياً أو تذكيراً بصيام أو موعد مسابقة...">
+                <div class="btn-row">
+                    <button class="success-admin-btn" id="admin-save-announcement-btn">نشر الإعلان 📢</button>
+                    <button class="danger-btn" id="admin-clear-announcement-btn">إخفاء / مسح الإعلان</button>
+                </div>
+            </div>
+
+            <!-- 2. إدارة المسابقة الموسمية (للمشرف العام فقط) -->
+            <div class="admin-card super-only">
+                <h4>🌙 إدارة التحدي الموسمي المؤقت (رمضان / عشر ذي الحجة / الجمعة)</h4>
+                <input type="text" id="admin-season-title" placeholder="عنوان التحدي (مثال: تحدي عشر ذي الحجة)">
+                <input type="text" id="admin-season-dhikr" placeholder="نص الذكر المطلوب (مثال: الله أكبر الله أكبر لا إله إلا الله...)">
+                <input type="text" id="admin-season-badge" placeholder="اسم الوسام الخاص (مثال: 🏅 فارس العشر)">
+                <input type="number" id="admin-season-target" placeholder="عدد التكرارات لكل نقطة (مثال: 50 أو 100)" min="5" max="500">
+                <label class="checkbox-label">
+                    <input type="checkbox" id="admin-season-active-chk" checked>
+                    <span>تفعيل التحدي الموسمي للطلاب الآن</span>
+                </label>
+                <div class="btn-row">
+                    <button class="success-admin-btn" id="admin-save-season-btn">حفظ وتفعيل التحدي 🌙</button>
+                    <button class="danger-btn" id="admin-archive-season-btn">أرشفة وإنهاء الموسم الحالي 📦</button>
+                </div>
+            </div>
+
+            <!-- 3. إدارة المساجد (للمشرف العام فقط) -->
+            <div class="admin-card super-only">
+                <h4>🕌 إدارة المساجد (صلاحية المشرف العام)</h4>
+                <input type="text" id="admin-new-mosque-name" placeholder="اسم المسجد الجديد (مثال: مسجد النور)">
+                <div class="btn-row" style="margin-bottom:10px;">
+                    <button class="success-admin-btn" id="admin-add-mosque-btn">إضافة مسجد جديد ➕</button>
+                </div>
+                <select id="admin-manage-mosque-select"></select>
+                <input type="text" id="admin-rename-mosque-input" placeholder="الاسم الجديد لتعديل المسجد المختار">
+                <div class="btn-row">
+                    <button class="admin-btn" id="admin-rename-mosque-btn">تعديل اسم المسجد ✏️</button>
+                    <button class="danger-btn" id="admin-delete-mosque-btn">حذف المسجد بالكامل ❌</button>
+                </div>
+            </div>
+
+            <!-- 4. إدارة الحلقات -->
+            <div class="admin-card">
+                <h4 id="rings-card-title">📚 إدارة الحلقات</h4>
+                <select id="admin-ring-mosque-select"></select>
+                <input type="text" id="admin-new-ring-name" placeholder="اسم الحلقة الجديدة (مثال: حلقة الصديق)">
+                <input type="text" id="admin-new-ring-supervisor" placeholder="اسم مشرف الحلقة (اختياري)">
+                <div class="btn-row" style="margin-bottom:10px;">
+                    <button class="success-admin-btn" id="admin-add-ring-btn">إضافة حلقة جديدة ➕</button>
+                </div>
+                <div class="super-only" style="border-top:1px solid var(--border-color); padding-top:10px; margin-top:8px;">
+                    <select id="admin-manage-ring-select"></select>
+                    <input type="text" id="admin-rename-ring-input" placeholder="الاسم الجديد لتعديل الحلقة المختارة">
+                    <div class="btn-row">
+                        <button class="admin-btn" id="admin-rename-ring-btn">تعديل اسم الحلقة ✏️</button>
+                        <button class="danger-btn" id="admin-delete-ring-btn">حذف الحلقة ❌</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 5. إدارة الطلاب -->
+            <div class="admin-card">
+                <h4 id="students-card-title">👥 إدارة الطلاب</h4>
+                <select id="admin-student-mosque-select"></select>
+                <select id="admin-student-ring-select"></select>
+                <input type="text" id="admin-new-student-name" placeholder="اسم الطالب الجديد">
+                <div class="btn-row" style="margin-bottom:10px;">
+                    <button class="success-admin-btn" id="admin-add-student-btn">إضافة طالب للحلقة ➕</button>
+                    <button class="info-admin-btn" id="admin-copy-selected-ring-link-btn">🔗 نسخ رابط دعوة هذه الحلقة</button>
+                </div>
+                <div class="super-only" style="border-top:1px solid var(--border-color); padding-top:10px; margin-top:8px;">
+                    <select id="admin-manage-student-select"></select>
+                    <input type="text" id="admin-rename-student-input" placeholder="الاسم الجديد لتعديل اسم الطالب">
+                    <div class="btn-row">
+                        <button class="admin-btn" id="admin-rename-student-btn">تعديل الاسم ✏️</button>
+                        <button class="danger-btn" id="admin-delete-student-btn">حذف الطالب ❌</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 6. نقل طالب بين الحلقات أو المساجد مع حفظ نقاطه (للمشرف العام فقط) -->
+            <div class="admin-card super-only">
+                <h4>🔄 نقل طالب بين الحلقات أو المساجد (مع حفظ كامل نقاطه والتزامه)</h4>
+                <label style="font-size:0.8rem; font-weight:700; display:block; margin-bottom:4px;">من المسجد / الحلقة / الطالب:</label>
+                <select id="transfer-src-mosque"></select>
+                <select id="transfer-src-ring"></select>
+                <select id="transfer-src-student"></select>
+                <label style="font-size:0.8rem; font-weight:700; display:block; margin:6px 0 4px 0;">إلى المسجد / الحلقة الجديدة:</label>
+                <select id="transfer-dst-mosque"></select>
+                <select id="transfer-dst-ring"></select>
+                <div class="btn-row">
+                    <button class="info-admin-btn" id="admin-transfer-student-btn">نقل الطالب مع حفظ النقاط ✅</button>
+                </div>
+            </div>
+
+            <!-- 7. إصدار شهادات تقدير رقمية (PNG جاهزة للواتساب) -->
+            <div class="admin-card">
+                <h4>🏅 إصدار شهادة تقدير رقمية (PNG للطباعة والواتساب)</h4>
+                <select id="cert-mosque-select"></select>
+                <select id="cert-ring-select"></select>
+                <select id="cert-student-select"></select>
+                <input type="text" id="cert-title-input" placeholder="لقب التكريم (مثال: المركز الأول / الطالب المثابر)" value="الطالب المتميز في حلقة الذكر">
+                <input type="text" id="cert-signer-input" placeholder="اسم الموقّع (مثال: أ. خالد حاميش)" value="أ. خالد حاميش">
+                <div class="btn-row">
+                    <button class="success-admin-btn" id="generate-cert-btn">🎨 معاينة الشهادة</button>
+                    <button class="info-admin-btn" id="download-cert-btn" style="display:none;">⬇️ تحميل الشهادة (PNG)</button>
+                </div>
+                <div class="cert-preview-wrap" id="cert-preview-wrap">
+                    <canvas id="cert-canvas" width="1200" height="850"></canvas>
+                </div>
+            </div>
+
+            <!-- 8. تعديل وتصفير النقاط (للمشرف العام فقط) -->
+            <div class="admin-card super-only">
+                <h4>✏️ تعديل وتصفير النقاط (صلاحية المشرف العام فقط)</h4>
+                <select id="admin-pts-mosque-select"></select>
+                <select id="admin-pts-ring-select"></select>
+                <select id="admin-pts-student-select"></select>
+                <select id="admin-section-select">
+                    <option value="prayer">📿 الصلاة على النبي</option>
+                    <option value="azkar">📖 الأذكار اليومية</option>
+                    <option value="tahleel">✨ ذكر التوحيد</option>
+                    <option value="tasbih">🌿 التسبيح</option>
+                    <option value="season">🌙 التحدي الموسمي</option>
+                </select>
+                <input type="number" id="admin-new-points-val" placeholder="النقاط الجديدة" min="0">
+                <div class="btn-row" style="margin-bottom:10px;">
+                    <button class="admin-btn" id="admin-update-points-btn">تحديث النقاط ✏️</button>
+                </div>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="admin-clear-logs-chk" checked>
+                    <span>مسح سجلات اليوم والأوسمة اليومية عند التصفير</span>
+                </label>
+                <label class="checkbox-label">
+                    <input type="checkbox" id="admin-archive-before-reset-chk" checked>
+                    <span>حفظ نسخة أرشيف في قاعدة البيانات قبل التصفير</span>
+                </label>
+                <div class="btn-row">
+                    <button class="danger-btn" id="admin-reset-ring-btn">تصفير القسم للحلقة المختارة ⚠️</button>
+                </div>
+            </div>
+
+            <!-- 9. تعيين المشرفين الفرعيين (للمشرف العام فقط) -->
+            <div class="admin-card super-only">
+                <h4>🛡️ تعيين مشرف فرعي لمسجد (عبر Firebase UID)</h4>
+                <select id="admin-sub-mosque-select"></select>
+                <input type="text" id="admin-sub-uid-input" placeholder="معرّف المستخدم (UID) من Firebase Auth">
+                <input type="text" id="admin-sub-name-input" placeholder="اسم المشرف الفرعي (مثال: أ. محمد)">
+                <div class="btn-row">
+                    <button class="info-admin-btn" id="admin-add-sub-btn">منح صلاحية مشرف فرعي ✅</button>
+                </div>
+            </div>
+
+            <!-- 10. تقرير واتساب -->
+            <div class="admin-card">
+                <h4>📲 تصدير تقرير واتساب</h4>
+                <div class="btn-row">
+                    <button class="success-admin-btn" id="copy-whatsapp-ring-btn">نسخ تقرير الحلقة الحالية 📋</button>
+                    <button class="info-admin-btn" id="copy-whatsapp-mosque-btn">نسخ تقرير المسجد الحالي 🕌</button>
+                    <button class="admin-btn super-only" id="copy-whatsapp-global-btn">نسخ تقرير المنصة الشامل 🌐</button>
+                </div>
+            </div>
+
+            <!-- 11. سجل المراقبة -->
+            <div class="admin-card">
+                <h4>📋 سجل المراقبة (آخر 20 عملية)</h4>
+                <div class="audit-list" id="admin-audit-list"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- نافذة تأكيد مخصصة -->
+<div class="modal-backdrop" id="confirm-modal">
+    <div class="modal-box" style="max-width:400px; text-align:center;">
+        <h3 id="confirm-title" style="margin-top:0; color:var(--primary-color);">تأكيد الإجراء</h3>
+        <p id="confirm-message" style="line-height:1.6; font-size:0.94rem;"></p>
+        <div class="btn-row" style="justify-content:center; margin-top:16px;">
+            <button class="danger-btn" id="confirm-yes-btn">نعم، متأكد</button>
+            <button class="util-btn" id="confirm-no-btn">إلغاء</button>
+        </div>
+    </div>
+</div>
+
+<div id="toast-container"></div>
+
+<script>
+(function() {
+    'use strict';
+
+    // ==================== 1. أدوات مساعدة آمنة ====================
+    function safeGet(key, fallback) {
+        try { const v = localStorage.getItem(key); return v !== null ? v : fallback; } catch (e) { return fallback; }
+    }
+    function safeSet(key, val) { try { localStorage.setItem(key, val); } catch (e) {} }
+    function safeRemove(key) { try { localStorage.removeItem(key); } catch (e) {} }
+
+    function genId(prefix) {
+        return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+    }
+
+    function showToast(message, type) {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = 'toast ' + (type || 'success');
+        toast.textContent = message;
+        container.appendChild(toast);
+        setTimeout(() => {
+            toast.style.opacity = '0';
+            toast.style.transition = 'opacity 0.3s ease';
+            setTimeout(() => toast.remove(), 320);
+        }, 3600);
+    }
+
+    let confirmResolver = null;
+    const confirmModal = document.getElementById('confirm-modal');
+    function showConfirm(title, message) {
+        return new Promise((resolve) => {
+            confirmResolver = resolve;
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+            confirmModal.classList.add('open');
+        });
+    }
+    document.getElementById('confirm-yes-btn').addEventListener('click', () => {
+        confirmModal.classList.remove('open');
+        if (confirmResolver) confirmResolver(true);
+        confirmResolver = null;
+    });
+    document.getElementById('confirm-no-btn').addEventListener('click', () => {
+        confirmModal.classList.remove('open');
+        if (confirmResolver) confirmResolver(false);
+        confirmResolver = null;
+    });
+
+    function copyTextToClipboard(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            return navigator.clipboard.writeText(text).catch(() => fallbackCopy(text));
+        }
+        return Promise.resolve(fallbackCopy(text));
+    }
+    function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+    }
+
+    // ==================== 2. إعدادات العرض والراحة ====================
+    let vibEnabled = safeGet('rd_vib', '1') !== '0';
+    let fontScale = parseFloat(safeGet('rd_font_scale', '1')) || 1;
+    let isDark = safeGet('rd_dark', '0') === '1';
+
+    function applyPreferences() {
+        document.body.classList.toggle('dark-mode', isDark);
+        document.getElementById('toggle-dark-btn').textContent = isDark ? '☀️ الوضع النهاري' : '🌙 الوضع الليلي';
+        document.documentElement.style.setProperty('--font-scale', fontScale.toFixed(2));
+        document.getElementById('toggle-vib-btn').textContent = vibEnabled ? '📳 الاهتزاز' : '🔕 صامت';
+    }
+    function vibrateSafe(ms) {
+        if (vibEnabled && navigator.vibrate) { try { navigator.vibrate(ms); } catch (e) {} }
+    }
+    document.getElementById('toggle-dark-btn').addEventListener('click', () => {
+        isDark = !isDark; safeSet('rd_dark', isDark ? '1' : '0'); applyPreferences();
+    });
+    document.getElementById('font-inc-btn').addEventListener('click', () => {
+        fontScale = Math.min(1.25, fontScale + 0.08); safeSet('rd_font_scale', fontScale.toFixed(2)); applyPreferences();
+    });
+    document.getElementById('font-dec-btn').addEventListener('click', () => {
+        fontScale = Math.max(0.85, fontScale - 0.08); safeSet('rd_font_scale', fontScale.toFixed(2)); applyPreferences();
+    });
+    document.getElementById('toggle-vib-btn').addEventListener('click', () => {
+        vibEnabled = !vibEnabled; safeSet('rd_vib', vibEnabled ? '1' : '0'); applyPreferences();
+    });
+    applyPreferences();
+
+    const offlineBanner = document.getElementById('offline-banner');
+    function updateOnlineStatus() { offlineBanner.style.display = navigator.onLine ? 'none' : 'block'; }
+    window.addEventListener('online', updateOnlineStatus);
+    window.addEventListener('offline', updateOnlineStatus);
+    updateOnlineStatus();
+
+    // ==================== 3. إعداد Firebase ====================
+    const firebaseConfig = {
+        apiKey: "AIzaSyC6RUkPAFGVDiwtSPDOjCAt-tkPE0oX2Mg",
+        authDomain: "rawdat-althikr.firebaseapp.com",
+        databaseURL: "https://rawdat-althikr-default-rtdb.europe-west1.firebasedatabase.app/",
+        projectId: "rawdat-althikr",
+        storageBucket: "rawdat-althikr.firebasestorage.app",
+        messagingSenderId: "147197490915",
+        appId: "1:147197490915:web:45ee1e931323d6c0eef7d6"
+    };
+    const isAuthConfigured = Boolean(firebaseConfig.apiKey && firebaseConfig.apiKey !== "PUT_YOUR_FIREBASE_API_KEY_HERE");
+
+    let app = null, db = null, auth = null, firebaseReady = false;
+    try {
+        if (typeof firebase !== 'undefined') {
+            app = firebase.apps.length ? firebase.app() : firebase.initializeApp(firebaseConfig);
+            db = app.database();
+            firebaseReady = true;
+            if (isAuthConfigured) auth = app.auth();
+        }
+    } catch (e) { console.warn("Firebase notice:", e); }
+
+    let serverTimeOffset = 0;
+    function getServerNow() { return Date.now() + serverTimeOffset; }
+    function getServerDateISO(offsetDays) {
+        const d = new Date(getServerNow() + ((offsetDays || 0) * 86400000));
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+    function formatTimestamp(ts) {
+        if (!ts) return "لم يسجل بعد";
+        const d = new Date(ts);
+        if (isNaN(d.getTime())) return String(ts);
+        return `${d.getFullYear()}/${String(d.getMonth() + 1).padStart(2, '0')}/${String(d.getDate()).padStart(2, '0')} - ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    // قراءة الروابط المباشرة (Deep Links: ?m=...&r=...)
+    let urlMosqueParam = '';
+    let urlRingParam = '';
+    try {
+        const params = new URLSearchParams(window.location.search);
+        urlMosqueParam = params.get('m') || '';
+        urlRingParam = params.get('r') || '';
+    } catch (e) {}
+
+    // ==================== 4. البيانات الافتراضية والحالة المركزية ====================
+    const defaultStudentNames = [
+        "إسلام عبارة", "براء الإخوان", "ثابت السقا", "مجد زعرور",
+        "إبراهيم الشيخ أسعد", "عبد العزيز بريمان", "يحيى المسدي",
+        "زاهر بالي", "محمد خير صافي", "زين الحريري",
+        "عبد البر دراق السباعي", "عبد الرحمن شما"
+    ];
+
+    function buildSeedData() {
+        const mosques = {
+            mosque_farooq: { name: "معهد مسجد الفاروق", createdAt: 1700000000000 }
+        };
+        const rings = {
+            mosque_farooq: {
+                ring_farooq_3a: { name: "الحلقة رقم (3) - الفئة (أ)", supervisor: "أ. خالد حاميش", createdAt: 1700000000000 }
+            }
+        };
+        const students = { mosque_farooq: { ring_farooq_3a: {} } };
+        const scores = {};
+        defaultStudentNames.forEach((name, idx) => {
+            const sid = `st_farooq_${idx + 1}`;
+            students.mosque_farooq.ring_farooq_3a[sid] = { name, createdAt: 1700000000000 };
+            scores[sid] = { mosqueId: "mosque_farooq", ringId: "ring_farooq_3a", name, prayer: 0, azkar: 0, azkarLastUpdated: 0, tahleel: 0, tasbih: 0, season: 0 };
+        });
+        return { mosques, rings, students, scores };
+    }
+
+    const seed = buildSeedData();
+    const appState = {
+        mosques: seed.mosques,
+        rings: seed.rings,
+        students: seed.students,
+        scores: seed.scores,
+        dailyCounts: { prayer: {}, tahleel: {}, tasbih: {} },
+        azkarDailyToday: {},
+        streaks: {},
+        recentAudit: [],
+        announcement: "📢 تذكير: لا تنسوا أذكار الصباح والمساء والإكثار من الصلاة على النبي ﷺ في هذا اليوم المبارك!",
+        announcementDismissed: false,
+        seasonalChallenge: {
+            active: true,
+            title: "سباق ليلة ويوم الجمعة المبارك",
+            dhikr: "اللهمَّ صلِّ وسلِّم وبارك على نبيِّنا محمَّد",
+            badgeName: "🏅 فارس الجمعة",
+            target: 50,
+            cooldownMs: 1200
+        },
+        todayISO: getServerDateISO(0),
+        activeMosqueId: urlMosqueParam || safeGet('rd_active_mosque', 'mosque_farooq'),
+        activeRingId: urlRingParam || safeGet('rd_active_ring', 'ring_farooq_3a'),
+        activeHonorTab: 'mosques',
+        honorSortMode: 'total', // 'total' | 'avg'
+        adminRole: null,
+        adminMosqueId: null,
+        adminLabel: ''
+    };
+
+    // ==================== 5. الإعلان الموحد ====================
+    function renderAnnouncement() {
+        const bar = document.getElementById('global-announcement-bar');
+        const txt = document.getElementById('global-announcement-text');
+        const text = (appState.announcement || '').trim();
+        if (!text || appState.announcementDismissed) {
+            bar.classList.remove('visible');
+        } else {
+            txt.textContent = text;
+            bar.classList.add('visible');
+        }
+    }
+    document.getElementById('dismiss-announcement-btn').addEventListener('click', () => {
+        appState.announcementDismissed = true;
+        renderAnnouncement();
+    });
+
+    // ==================== 6. دوال قراءة البنية الهرمية والروابط المباشرة ====================
+    function getMosqueList() {
+        return Object.entries(appState.mosques || {}).map(([id, m]) => ({ id, name: m.name || id }));
+    }
+    function getRingsForMosque(mosqueId) {
+        const obj = (appState.rings && appState.rings[mosqueId]) || {};
+        return Object.entries(obj).map(([id, r]) => ({ id, mosqueId, name: r.name || id, supervisor: r.supervisor || '' }));
+    }
+    function getStudentsForRing(mosqueId, ringId) {
+        const obj = (appState.students && appState.students[mosqueId] && appState.students[mosqueId][ringId]) || {};
+        return Object.entries(obj).map(([id, s]) => ({ id, mosqueId, ringId, name: s.name || id }));
+    }
+    function getAllFlatStudents() {
+        const out = [];
+        getMosqueList().forEach(m => {
+            getRingsForMosque(m.id).forEach(r => {
+                getStudentsForRing(m.id, r.id).forEach(s => {
+                    const sc = appState.scores[s.id] || {};
+                    const prayer = Number(sc.prayer) || 0;
+                    const azkar = Number(sc.azkar) || 0;
+                    const tahleel = Number(sc.tahleel) || 0;
+                    const tasbih = Number(sc.tasbih) || 0;
+                    const season = Number(sc.season) || 0;
+                    const streak = Number((appState.streaks[s.id] || {}).currentStreak) || 0;
+                    out.push({
+                        id: s.id, name: s.name,
+                        mosqueId: m.id, mosqueName: m.name,
+                        ringId: r.id, ringName: r.name,
+                        prayer, azkar, tahleel, tasbih, season,
+                        azkarLastUpdated: sc.azkarLastUpdated || 0,
+                        total: prayer + azkar + tahleel + tasbih + season,
+                        streak
+                    });
+                });
+            });
+        });
+        return out;
+    }
+
+    function buildDeepLink(mosqueId, ringId) {
+        const base = window.location.origin && window.location.origin !== 'null'
+            ? `${window.location.origin}${window.location.pathname}`
+            : 'https://your-site-domain.com/index.html';
+        return `${base}?m=${encodeURIComponent(mosqueId)}&r=${encodeURIComponent(ringId)}`;
+    }
+
+    document.getElementById('copy-ring-deeplink-btn').addEventListener('click', () => {
+        if (!appState.activeMosqueId || !appState.activeRingId) return showToast("اختر المسجد والحلقة أولاً.", "warn");
+        const url = buildDeepLink(appState.activeMosqueId, appState.activeRingId);
+        copyTextToClipboard(url).then(() => {
+            showToast("تم نسخ رابط الحلقة المباشر! أرسله لطلاب الحلقة ليفتح مباشرةً على حلقتهم 🔗", "success");
+        });
+    });
+
+    function ensureValidActiveSelection() {
+        const mosques = getMosqueList();
+        if (!mosques.length) { appState.activeMosqueId = ''; appState.activeRingId = ''; return; }
+        if (!appState.mosques[appState.activeMosqueId]) appState.activeMosqueId = mosques[0].id;
+        const rings = getRingsForMosque(appState.activeMosqueId);
+        if (!rings.length) appState.activeRingId = '';
+        else if (!appState.rings[appState.activeMosqueId][appState.activeRingId]) appState.activeRingId = rings[0].id;
+        safeSet('rd_active_mosque', appState.activeMosqueId);
+        safeSet('rd_active_ring', appState.activeRingId);
+    }
+
+    function fillSelect(selectEl, items, placeholder, selectedVal) {
+        if (!selectEl) return;
+        selectEl.innerHTML = '';
+        if (placeholder !== null) {
+            const def = document.createElement('option');
+            def.value = '';
+            def.textContent = placeholder;
+            selectEl.appendChild(def);
+        }
+        items.forEach(item => {
+            const opt = document.createElement('option');
+            opt.value = item.id;
+            opt.textContent = item.name;
+            selectEl.appendChild(opt);
+        });
+        if (selectedVal && items.some(i => i.id === selectedVal)) selectEl.value = selectedVal;
+        else if (placeholder === null && items.length) selectEl.value = items[0].id;
+    }
+
+    function syncContextSelectors() {
+        ensureValidActiveSelection();
+        const mosques = getMosqueList();
+        const rings = getRingsForMosque(appState.activeMosqueId);
+        const students = getStudentsForRing(appState.activeMosqueId, appState.activeRingId);
+
+        fillSelect(document.getElementById('active-mosque-select'), mosques, null, appState.activeMosqueId);
+        fillSelect(document.getElementById('active-ring-select'), rings, rings.length ? null : '-- لا توجد حلقات بعد --', appState.activeRingId);
+
+        const mObj = appState.mosques[appState.activeMosqueId];
+        const rObj = (appState.rings[appState.activeMosqueId] || {})[appState.activeRingId];
+        const mosqueTitle = mObj ? mObj.name : 'منصة رَوضَة الذِّكر';
+        const ringTitle = rObj ? (rObj.supervisor ? `${rObj.name} - المشرف: ${rObj.supervisor}` : rObj.name) : 'اختر أو أضف حلقة';
+
+        document.querySelectorAll('.dynamic-mosque-title').forEach(el => { el.textContent = mosqueTitle; });
+        document.querySelectorAll('.dynamic-ring-title').forEach(el => { el.textContent = ringTitle; });
+
+        ['student-select-prayer', 'student-select-azkar', 'student-select-tahleel', 'student-select-tasbih', 'student-select-season'].forEach(id => {
+            const sel = document.getElementById(id);
+            fillSelect(sel, students, '-- اختر اسمك من القائمة --', sel ? sel.value : '');
+        });
+
+        const hMosqueSel = document.getElementById('honor-mosque-filter');
+        const hRingSel = document.getElementById('honor-ring-filter');
+        fillSelect(hMosqueSel, mosques, null, hMosqueSel.value || appState.activeMosqueId);
+        const hRings = getRingsForMosque(hMosqueSel.value);
+        fillSelect(hRingSel, hRings, hRings.length ? null : '-- لا توجد حلقات --', hRingSel.value);
+    }
+
+    document.getElementById('active-mosque-select').addEventListener('change', (e) => {
+        appState.activeMosqueId = e.target.value;
+        appState.activeRingId = '';
+        syncContextSelectors();
+        renderAllUI();
+    });
+    document.getElementById('active-ring-select').addEventListener('change', (e) => {
+        appState.activeRingId = e.target.value;
+        safeSet('rd_active_ring', appState.activeRingId);
+        syncContextSelectors();
+        renderAllUI();
+    });
+
+    // ==================== 7. رسم الواجهات ولوحات الصدارة و5 لوائح شرف + معيار العدالة ====================
+    function createBadgeEl(text, cls) {
+        const span = document.createElement('span');
+        span.className = 'badge ' + cls;
+        span.textContent = text;
+        return span;
+    }
+
+    function renderSummary() {
+        const all = getAllFlatStudents();
+        const pSum = all.reduce((s, st) => s + st.prayer, 0);
+        const aSum = all.reduce((s, st) => s + st.azkar, 0);
+        const thSum = all.reduce((s, st) => s + st.tahleel, 0);
+        const tsSum = all.reduce((s, st) => s + st.tasbih, 0);
+        const seSum = all.reduce((s, st) => s + st.season, 0);
+
+        document.getElementById('total-prayer-points').textContent = (pSum * 100).toLocaleString('en-US');
+        document.getElementById('total-azkar-points').textContent = aSum.toLocaleString('en-US');
+        document.getElementById('total-tahleel-points').textContent = (thSum * 100).toLocaleString('en-US');
+        document.getElementById('total-tasbih-points').textContent = (tsSum * 100).toLocaleString('en-US');
+        document.getElementById('total-season-points').textContent = seSum.toLocaleString('en-US');
+        document.getElementById('summary-context-label').textContent =
+            `إجمالي ${getMosqueList().length} مسجد • ${all.length} طالب في منصة رَوضَة الذِّكر`;
+    }
+
+    function renderSectionLeaderboard(sectionKey) {
+        const tbody = document.getElementById('leaderboard-body-' + sectionKey);
+        if (!tbody) return;
+        tbody.innerHTML = '';
+
+        const isAzkar = sectionKey === 'azkar';
+        const isSeason = sectionKey === 'season';
+        const students = getAllFlatStudents().filter(
+            s => s.mosqueId === appState.activeMosqueId && s.ringId === appState.activeRingId
+        );
+
+        if (!students.length) {
+            const tr = document.createElement('tr');
+            const td = document.createElement('td');
+            td.colSpan = isAzkar ? 4 : 3;
+            td.style.color = 'var(--text-muted)';
+            td.textContent = 'لا يوجد طلاب في هذه الحلقة بعد.';
+            tr.appendChild(td);
+            tbody.appendChild(tr);
+            return;
+        }
+
+        const sorted = students.slice().sort((a, b) => b[sectionKey] - a[sectionKey]);
+        sorted.forEach((student, idx) => {
+            const pts = student[sectionKey];
+            const tr = document.createElement('tr');
+            if (idx === 0 && pts > 0) tr.className = 'top-student';
+
+            const tdRank = document.createElement('td'); tdRank.textContent = String(idx + 1); tr.appendChild(tdRank);
+            const tdName = document.createElement('td');
+            const nameDiv = document.createElement('div'); nameDiv.style.fontWeight = '700'; nameDiv.textContent = student.name;
+            tdName.appendChild(nameDiv);
+
+            if (pts > 0) {
+                if (idx === 0) tdName.appendChild(createBadgeEl('🥇 الأول', 'badge-gold'));
+                else if (idx === 1) tdName.appendChild(createBadgeEl('🥈 الثاني', 'badge-silver'));
+                else if (idx === 2) tdName.appendChild(createBadgeEl('🥉 الثالث', 'badge-bronze'));
+            }
+            if (isAzkar) {
+                const todayRec = appState.azkarDailyToday[student.id] || {};
+                const doneCount = (todayRec.morning ? 1 : 0) + (todayRec.evening ? 1 : 0);
+                if (doneCount === 2) tdName.appendChild(createBadgeEl('🔥 أتم الصباح والمساء', 'badge-diligent'));
+                else if (todayRec.morning) tdName.appendChild(createBadgeEl('☀️ أتم الصباح', 'badge-diligent'));
+                else if (todayRec.evening) tdName.appendChild(createBadgeEl('🌙 أتم المساء', 'badge-diligent'));
+            } else if (isSeason) {
+                if (pts > 0 && appState.seasonalChallenge.badgeName) {
+                    tdName.appendChild(createBadgeEl(appState.seasonalChallenge.badgeName, 'badge-season'));
+                }
+            } else {
+                const todayPts = Number((appState.dailyCounts[sectionKey] || {})[student.id]) || 0;
+                if (todayPts >= 5) tdName.appendChild(createBadgeEl('🔥 المثابر', 'badge-diligent'));
+            }
+            if (student.streak >= 2) tdName.appendChild(createBadgeEl(`🔥 ${student.streak} أيام`, 'badge-streak'));
+            tr.appendChild(tdName);
+
+            const tdPts = document.createElement('td');
+            const ptsSpan = document.createElement('span'); ptsSpan.className = 'points-text'; ptsSpan.textContent = String(pts);
+            tdPts.appendChild(ptsSpan); tr.appendChild(tdPts);
+
+            if (isAzkar) {
+                const tdTime = document.createElement('td');
+                const tSpan = document.createElement('span'); tSpan.className = 'time-text'; tSpan.textContent = formatTimestamp(student.azkarLastUpdated);
+                tdTime.appendChild(tSpan); tr.appendChild(tdTime);
+            }
+            tbody.appendChild(tr);
+        });
+    }
+
+    function renderPodium(items, unitLabel) {
+        const podium = document.getElementById('honor-podium');
+        podium.innerHTML = '';
+        const medals = ['🥇', '🥈', '🥉'];
+        items.slice(0, 3).forEach((item, i) => {
+            const card = document.createElement('div');
+            card.className = 'podium-card' + (i === 0 ? ' first' : '');
+            const rDiv = document.createElement('div'); rDiv.className = 'podium-rank'; rDiv.textContent = medals[i];
+            const nDiv = document.createElement('div'); nDiv.className = 'podium-name'; nDiv.textContent = item.title;
+            const mDiv = document.createElement('div'); mDiv.className = 'podium-meta'; mDiv.textContent = item.subtitle || '';
+            const sDiv = document.createElement('div'); sDiv.className = 'podium-score'; sDiv.textContent = `${item.displayScore} ${unitLabel}`;
+            card.appendChild(rDiv); card.appendChild(nDiv);
+            if (item.subtitle) card.appendChild(mDiv);
+            card.appendChild(sDiv);
+            podium.appendChild(card);
+        });
+    }
+
+    function renderHonorBoard() {
+        const mode = appState.activeHonorTab;
+        const sortMode = appState.honorSortMode;
+        const fairnessBar = document.getElementById('honor-fairness-bar');
+        const filterBox = document.getElementById('honor-filter-box');
+        const hMosqueSel = document.getElementById('honor-mosque-filter');
+        const hRingSel = document.getElementById('honor-ring-filter');
+        const titleEl = document.getElementById('honor-table-title');
+        const thead = document.getElementById('honor-table-head');
+        const tbody = document.getElementById('honor-table-body');
+        const allStudents = getAllFlatStudents();
+
+        fairnessBar.style.display = (mode === 'mosques' || mode === 'rings') ? 'flex' : 'none';
+        filterBox.classList.toggle('visible', mode === 'by_mosque' || mode === 'by_ring');
+        hRingSel.style.display = mode === 'by_ring' ? 'inline-block' : 'none';
+
+        thead.innerHTML = ''; tbody.innerHTML = '';
+        function setHeaders(cols) {
+            const tr = document.createElement('tr');
+            cols.forEach(c => { const th = document.createElement('th'); th.textContent = c; tr.appendChild(th); });
+            thead.appendChild(tr);
+        }
+
+        if (mode === 'mosques') {
+            titleEl.textContent = sortMode === 'avg' ? '⚖️ أفضل المساجد (حسب متوسط نقاط الطالب)' : '🕌 ترتيب أفضل المساجد (بالمجموع الكلي)';
+            setHeaders(['المركز', 'المسجد', 'الحلقات', 'الطلاب', 'المجموع', '⚖️ المتوسط/طالب']);
+            const rows = getMosqueList().map(m => {
+                const mStudents = allStudents.filter(s => s.mosqueId === m.id);
+                const total = mStudents.reduce((sum, s) => sum + s.total, 0);
+                const avg = mStudents.length > 0 ? Number((total / mStudents.length).toFixed(2)) : 0;
+                return {
+                    title: m.name,
+                    subtitle: `${getRingsForMosque(m.id).length} حلقة • ${mStudents.length} طالب`,
+                    ringsCount: getRingsForMosque(m.id).length,
+                    studentsCount: mStudents.length,
+                    total, avg,
+                    displayScore: sortMode === 'avg' ? avg : total
+                };
+            }).sort((a, b) => sortMode === 'avg' ? (b.avg - a.avg || b.total - a.total) : (b.total - a.total));
+            renderPodium(rows, sortMode === 'avg' ? 'متوسط/طالب' : 'نقطة');
+            rows.forEach((r, idx) => {
+                const tr = document.createElement('tr');
+                if (idx === 0 && r.displayScore > 0) tr.className = 'top-student';
+                [String(idx + 1), r.title, String(r.ringsCount), String(r.studentsCount), String(r.total), String(r.avg)].forEach((val, ci) => {
+                    const td = document.createElement('td');
+                    if (ci === 1 || (sortMode === 'total' && ci === 4) || (sortMode === 'avg' && ci === 5)) td.style.fontWeight = '800';
+                    td.textContent = val; tr.appendChild(td);
+                });
+                tbody.appendChild(tr);
+            });
+        } else if (mode === 'rings') {
+            titleEl.textContent = sortMode === 'avg' ? '⚖️ أفضل الحلقات (حسب متوسط نقاط الطالب)' : '📚 ترتيب أفضل الحلقات (بالمجموع الكلي)';
+            setHeaders(['المركز', 'الحلقة', 'المسجد', 'الطلاب', 'المجموع', '⚖️ المتوسط/طالب']);
+            const rows = [];
+            getMosqueList().forEach(m => {
+                getRingsForMosque(m.id).forEach(r => {
+                    const rStudents = allStudents.filter(s => s.mosqueId === m.id && s.ringId === r.id);
+                    const total = rStudents.reduce((sum, s) => sum + s.total, 0);
+                    const avg = rStudents.length > 0 ? Number((total / rStudents.length).toFixed(2)) : 0;
+                    rows.push({ title: r.name, subtitle: m.name, studentsCount: rStudents.length, total, avg, displayScore: sortMode === 'avg' ? avg : total });
+                });
+            });
+            rows.sort((a, b) => sortMode === 'avg' ? (b.avg - a.avg || b.total - a.total) : (b.total - a.total));
+            renderPodium(rows, sortMode === 'avg' ? 'متوسط/طالب' : 'نقطة');
+            rows.forEach((r, idx) => {
+                const tr = document.createElement('tr');
+                if (idx === 0 && r.displayScore > 0) tr.className = 'top-student';
+                [String(idx + 1), r.title, r.subtitle, String(r.studentsCount), String(r.total), String(r.avg)].forEach((val, ci) => {
+                    const td = document.createElement('td');
+                    if (ci === 1 || (sortMode === 'total' && ci === 4) || (sortMode === 'avg' && ci === 5)) td.style.fontWeight = '800';
+                    td.textContent = val; tr.appendChild(td);
+                });
+                tbody.appendChild(tr);
+            });
+        } else {
+            let list = allStudents.slice();
+            if (mode === 'all_students') titleEl.textContent = '🌟 أفضل الطلاب على مستوى التطبيق بالكامل';
+            else if (mode === 'by_mosque') {
+                const mId = hMosqueSel.value;
+                titleEl.textContent = `🕌 أفضل الطلاب في: ${(appState.mosques[mId] || {}).name || ''}`;
+                list = list.filter(s => s.mosqueId === mId);
+            } else if (mode === 'by_ring') {
+                const mId = hMosqueSel.value, rId = hRingSel.value;
+                titleEl.textContent = `📚 أفضل الطلاب في حلقة: ${((appState.rings[mId] || {})[rId] || {}).name || ''}`;
+                list = list.filter(s => s.mosqueId === mId && s.ringId === rId);
+            }
+            list.sort((a, b) => b.total - a.total);
+            renderPodium(list.map(s => ({ title: s.name, subtitle: `${s.mosqueName} • ${s.ringName}`, displayScore: s.total })), 'نقطة');
+            setHeaders(['المركز', 'الطالب', '📿', '📖', '✨', '🌿', '🌙', 'المجموع', '🔥']);
+            list.forEach((s, idx) => {
+                const tr = document.createElement('tr');
+                if (idx === 0 && s.total > 0) tr.className = 'top-student';
+                const tdRank = document.createElement('td'); tdRank.textContent = String(idx + 1); tr.appendChild(tdRank);
+                const tdName = document.createElement('td');
+                const nDiv = document.createElement('div'); nDiv.style.fontWeight = '800'; nDiv.textContent = s.name;
+                tdName.appendChild(nDiv);
+                if (mode === 'all_students') tdName.appendChild(createBadgeEl(`${s.mosqueName} - ${s.ringName}`, 'badge-meta'));
+                else if (mode === 'by_mosque') tdName.appendChild(createBadgeEl(s.ringName, 'badge-meta'));
+                if (s.season > 0 && appState.seasonalChallenge.badgeName) tdName.appendChild(createBadgeEl(appState.seasonalChallenge.badgeName, 'badge-season'));
+                tr.appendChild(tdName);
+
+                [s.prayer, s.azkar, s.tahleel, s.tasbih, s.season, s.total, s.streak > 0 ? `🔥 ${s.streak}` : '-'].forEach((v, ci) => {
+                    const td = document.createElement('td');
+                    if (ci === 5) td.style.fontWeight = '800';
+                    td.textContent = String(v); tr.appendChild(td);
+                });
+                tbody.appendChild(tr);
+            });
+        }
+    }
+
+    document.getElementById('honor-subtabs').addEventListener('click', (e) => {
+        const btn = e.target.closest('.subtab-btn');
+        if (!btn) return;
+        appState.activeHonorTab = btn.getAttribute('data-honor');
+        document.querySelectorAll('.subtab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderHonorBoard();
+    });
+    document.getElementById('honor-fairness-bar').addEventListener('click', (e) => {
+        const btn = e.target.closest('.sort-btn');
+        if (!btn) return;
+        appState.honorSortMode = btn.getAttribute('data-sort');
+        document.querySelectorAll('.sort-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        renderHonorBoard();
+    });
+    document.getElementById('honor-mosque-filter').addEventListener('change', (e) => {
+        const rings = getRingsForMosque(e.target.value);
+        fillSelect(document.getElementById('honor-ring-filter'), rings, rings.length ? null : '-- لا توجد حلقات --', '');
+        renderHonorBoard();
+    });
+    document.getElementById('honor-ring-filter').addEventListener('change', () => renderHonorBoard());
+
+    function renderAuditList() {
+        const listEl = document.getElementById('admin-audit-list');
+        if (!listEl) return;
+        listEl.innerHTML = '';
+        let logs = appState.recentAudit.slice();
+        if (appState.adminRole === 'sub' && appState.adminMosqueId) {
+            logs = logs.filter(l => l.mosqueId === appState.adminMosqueId);
+        }
+        if (!logs.length) {
+            const empty = document.createElement('div');
+            empty.style.padding = '10px'; empty.style.color = 'var(--text-muted)';
+            empty.textContent = 'لا توجد عمليات مسجلة بعد.';
+            listEl.appendChild(empty); return;
+        }
+        logs.reverse().forEach(item => {
+            const row = document.createElement('div'); row.className = 'audit-item';
+            const right = document.createElement('span'); right.style.fontWeight = '700';
+            right.textContent = `${item.student_name || 'طالب'} (${item.ring_name || ''}) — ${item.action || ''}`;
+            const left = document.createElement('span'); left.style.color = 'var(--text-muted)';
+            left.textContent = formatTimestamp(item.serverTime || item.timestamp);
+            row.appendChild(right); row.appendChild(left); listEl.appendChild(row);
+        });
+    }
+
+    function renderSeasonalChallengeUI() {
+        const ch = appState.seasonalChallenge;
+        document.getElementById('season-title-display').textContent = `🌙 التحدي الموسمي: ${ch.title || 'تحدي الذكر'}`;
+        document.getElementById('season-badge-subtitle').textContent = `وسام الموسم الخاص: ${ch.badgeName || '🏅 فارس الموسم'}`;
+        document.getElementById('season-dhikr-text').textContent = ch.dhikr || 'سبحان الله وبحمده';
+        document.getElementById('season-target-sub').textContent = `الهدف: ${ch.target || 50} مرة لنيل نقطة موسمية`;
+        document.getElementById('season-active-area').style.display = ch.active ? 'block' : 'none';
+        document.getElementById('season-inactive-notice').style.display = ch.active ? 'none' : 'block';
+    }
+
+    function renderAllUI() {
+        renderAnnouncement();
+        renderSeasonalChallengeUI();
+        renderSummary();
+        renderSectionLeaderboard('prayer');
+        renderSectionLeaderboard('azkar');
+        renderSectionLeaderboard('tahleel');
+        renderSectionLeaderboard('tasbih');
+        renderSectionLeaderboard('season');
+        renderHonorBoard();
+        renderAuditList();
+    }
+
+    // ==================== 8. التنقل بين الأقسام ====================
+    document.getElementById('app-nav').addEventListener('click', (e) => {
+        const btn = e.target.closest('.nav-btn');
+        if (!btn) return;
+        const tabId = btn.getAttribute('data-tab');
+        document.querySelectorAll('.app-section').forEach(sec => sec.classList.remove('active'));
+        document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+        const target = document.getElementById(tabId);
+        if (target) target.classList.add('active');
+        btn.classList.add('active');
+    });
+
+    // ==================== 9. العدادات المحمية من التلاعب (بما فيها التحدي الموسمي) ====================
+    function computeCounterSig(key, count, startedAt, lastClickAt) {
+        const raw = `RD_V4|${key}|${count}|${startedAt}|${lastClickAt}|KHALED`;
+        let hash = 2166136261;
+        for (let i = 0; i < raw.length; i++) {
+            hash ^= raw.charCodeAt(i);
+            hash = Math.imul(hash, 16777619);
+        }
+        return (hash >>> 0).toString(36);
+    }
+
+    function loadVerifiedCounter(key, cooldownMs, maxTarget) {
+        const raw = safeGet('v4_counter_' + key, '');
+        if (!raw) return { count: 0, startedAt: 0, lastClickAt: 0 };
+        try {
+            const obj = JSON.parse(raw);
+            const expectedSig = computeCounterSig(key, obj.count, obj.startedAt, obj.lastClickAt);
+            const count = Number(obj.count) || 0;
+            const startedAt = Number(obj.startedAt) || 0;
+            const lastClickAt = Number(obj.lastClickAt) || 0;
+            if (obj.sig !== expectedSig || count < 0 || count > maxTarget) {
+                safeRemove('v4_counter_' + key);
+                return { count: 0, startedAt: 0, lastClickAt: 0, tampered: true };
+            }
+            if (count >= 2 && (lastClickAt - startedAt) < ((count - 1) * cooldownMs * 0.85)) {
+                safeRemove('v4_counter_' + key);
+                return { count: 0, startedAt: 0, lastClickAt: 0, tampered: true };
+            }
+            return { count, startedAt, lastClickAt };
+        } catch (e) {
+            safeRemove('v4_counter_' + key);
+            return { count: 0, startedAt: 0, lastClickAt: 0 };
+        }
+    }
+
+    function saveVerifiedCounter(key, state) {
+        safeSet('v4_counter_' + key, JSON.stringify({
+            count: state.count, startedAt: state.startedAt, lastClickAt: state.lastClickAt,
+            sig: computeCounterSig(key, state.count, state.startedAt, state.lastClickAt)
+        }));
+    }
+
+    function updateStudentStreak(studentId) {
+        const today = getServerDateISO(0);
+        const yesterday = getServerDateISO(-1);
+        if (!firebaseReady || !db) {
+            const cur = appState.streaks[studentId];
+            if (!cur) appState.streaks[studentId] = { currentStreak: 1, bestStreak: 1, lastDate: today };
+            else if (cur.lastDate !== today) {
+                const next = cur.lastDate === yesterday ? (cur.currentStreak || 0) + 1 : 1;
+                appState.streaks[studentId] = { currentStreak: next, bestStreak: Math.max(cur.bestStreak || 0, next), lastDate: today };
+            }
+            return;
+        }
+        db.ref('student_streaks/' + studentId).transaction(cur => {
+            if (!cur) return { currentStreak: 1, bestStreak: 1, lastDate: today };
+            if (cur.lastDate === today) return cur;
+            const next = cur.lastDate === yesterday ? (Number(cur.currentStreak) || 0) + 1 : 1;
+            return { currentStreak: next, bestStreak: Math.max(Number(cur.bestStreak) || 0, next), lastDate: today };
+        });
+    }
+
+    function setupCounterModule(config) {
+        const getTarget = () => typeof config.target === 'function' ? config.target() : config.target;
+        const getCooldown = () => typeof config.cooldownMs === 'function' ? config.cooldownMs() : config.cooldownMs;
+
+        const state = loadVerifiedCounter(config.key, getCooldown(), getTarget());
+        let isSubmitting = false;
+
+        const clickBox = document.getElementById(config.clickBoxId);
+        const display = document.getElementById(config.displayId);
+        const progress = document.getElementById(config.progressId);
+        const warning = document.getElementById(config.warningId);
+        const motivation = document.getElementById(config.motivationId);
+        const submissionArea = document.getElementById(config.submissionAreaId);
+        const studentSelect = document.getElementById(config.studentSelectId);
+        const submitBtn = document.getElementById(config.submitBtnId);
+
+        if (state.tampered) {
+            warning.textContent = "⚠️ تم اكتشاف تعديل غير طبيعي في العداد وتمت إعادة ضبطه للأمانة.";
+        }
+
+        function syncUI() {
+            const target = getTarget();
+            display.textContent = String(state.count);
+            progress.style.width = Math.min(100, Math.round((state.count / target) * 100)) + '%';
+            const done = state.count >= target;
+            motivation.style.display = done ? 'block' : 'none';
+            submissionArea.style.display = done ? 'block' : 'none';
+            clickBox.style.pointerEvents = done ? 'none' : 'auto';
+        }
+        syncUI();
+
+        clickBox.addEventListener('click', () => {
+            const target = getTarget();
+            const cooldownMs = getCooldown();
+            if (state.count >= target) return;
+            const now = getServerNow();
+            const diff = now - state.lastClickAt;
+            if (state.lastClickAt > 0 && diff < cooldownMs) {
+                warning.textContent = `${config.warningText} (${Math.ceil((cooldownMs - diff) / 1000)} ث)`;
+                return;
+            }
+            warning.textContent = '';
+            if (state.count === 0) state.startedAt = now;
+            state.lastClickAt = now;
+            state.count++;
+            saveVerifiedCounter(config.key, state);
+            syncUI();
+            clickBox.classList.add('pulse');
+            setTimeout(() => clickBox.classList.remove('pulse'), 100);
+            vibrateSafe(state.count === target ? 400 : 45);
+        });
+
+        submitBtn.addEventListener('click', () => {
+            if (isSubmitting) return;
+            const target = getTarget();
+            const verified = loadVerifiedCounter(config.key, getCooldown(), target);
+            if (verified.count < target) return showToast(`يجب إتمام ${target} مرة أولاً!`, "error");
+            const studentId = studentSelect.value;
+            if (!studentId) return showToast("الرجاء اختيار اسمك من القائمة أولاً!", "warn");
+
+            const studentObj = (appState.students[appState.activeMosqueId] || {})[appState.activeRingId]?.[studentId];
+            const studentName = studentObj ? studentObj.name : 'طالب';
+            const mosqueName = (appState.mosques[appState.activeMosqueId] || {}).name || '';
+            const ringName = ((appState.rings[appState.activeMosqueId] || {})[appState.activeRingId] || {}).name || '';
+
+            isSubmitting = true; submitBtn.disabled = true; submitBtn.textContent = "جاري الحفظ... ⏳";
+
+            const onDone = () => {
+                showToast(`تمت إضافة نقطة ${config.label} بنجاح للبطل: ${studentName} 🎉`, "success");
+                state.count = 0; state.startedAt = 0; state.lastClickAt = 0;
+                safeRemove('v4_counter_' + config.key);
+                syncUI();
+                studentSelect.value = '';
+                isSubmitting = false; submitBtn.disabled = false; submitBtn.textContent = config.btnText || "إرسال النقطة 🚀";
+            };
+
+            const today = getServerDateISO(0);
+            if (!firebaseReady || !db) {
+                if (!appState.scores[studentId]) {
+                    appState.scores[studentId] = { mosqueId: appState.activeMosqueId, ringId: appState.activeRingId, name: studentName, prayer: 0, azkar: 0, azkarLastUpdated: 0, tahleel: 0, tasbih: 0, season: 0 };
+                }
+                appState.scores[studentId][config.key] = (Number(appState.scores[studentId][config.key]) || 0) + 1;
+                if (appState.dailyCounts[config.key]) {
+                    appState.dailyCounts[config.key][studentId] = (Number(appState.dailyCounts[config.key][studentId]) || 0) + 1;
+                }
+                appState.recentAudit.push({ mosqueId: appState.activeMosqueId, ring_name: ringName, student_name: studentName, action: `إضافة 1 نقطة (${config.label})`, serverTime: Date.now() });
+                updateStudentStreak(studentId);
+                renderAllUI();
+                onDone();
+                return;
+            }
+
+            db.ref(`scores/${studentId}/${config.key}`).transaction(pts => (Number(pts) || 0) + 1, (err, committed) => {
+                if (committed && !err) {
+                    if (config.key !== 'season') {
+                        db.ref(`daily_counts/${today}/${config.key}/${studentId}`).transaction(c => (Number(c) || 0) + 1);
+                    }
+                    db.ref('activity_logs').push({
+                        mosqueId: appState.activeMosqueId, ringId: appState.activeRingId, studentId,
+                        mosque_name: mosqueName, ring_name: ringName, student_name: studentName,
+                        section: config.key, action: `إضافة 1 نقطة (${config.label})`,
+                        dateISO: today, serverTime: firebase.database.ServerValue.TIMESTAMP
+                    });
+                    updateStudentStreak(studentId);
+                    onDone();
+                } else {
+                    showToast("تعذر الحفظ حالياً، تحقق من الاتصال وحاول مجدداً.", "error");
+                    isSubmitting = false; submitBtn.disabled = false; submitBtn.textContent = config.btnText || "إرسال النقطة 🚀";
+                }
+            });
+        });
+    }
+
+    setupCounterModule({
+        key: 'prayer', label: 'الصلاة على النبي', target: 100, cooldownMs: 2000,
+        clickBoxId: 'click-box-prayer', displayId: 'counter-display-prayer', progressId: 'progress-prayer',
+        warningId: 'cooldown-warning-prayer', motivationId: 'motivation-msg-prayer',
+        submissionAreaId: 'submission-area-prayer', studentSelectId: 'student-select-prayer', submitBtnId: 'submit-btn-prayer',
+        warningText: '⚠️ تأنّ واخشع في الصلاة على النبي ولا تستعجل النقرات!'
+    });
+    setupCounterModule({
+        key: 'tahleel', label: 'ذكر التوحيد', target: 100, cooldownMs: 2000,
+        clickBoxId: 'click-box-tahleel', displayId: 'counter-display-tahleel', progressId: 'progress-tahleel',
+        warningId: 'cooldown-warning-tahleel', motivationId: 'motivation-msg-tahleel',
+        submissionAreaId: 'submission-area-tahleel', studentSelectId: 'student-select-tahleel', submitBtnId: 'submit-btn-tahleel',
+        warningText: '⚠️ تأنّ واخشع في ذكر التوحيد ولا تستعجل!'
+    });
+    setupCounterModule({
+        key: 'tasbih', label: 'التسبيح', target: 100, cooldownMs: 1000,
+        clickBoxId: 'click-box-tasbih', displayId: 'counter-display-tasbih', progressId: 'progress-tasbih',
+        warningId: 'cooldown-warning-tasbih', motivationId: 'motivation-msg-tasbih',
+        submissionAreaId: 'submission-area-tasbih', studentSelectId: 'student-select-tasbih', submitBtnId: 'submit-btn-tasbih',
+        warningText: '⚠️ تأنّ واخشع في التسبيح ولا تستعجل!'
+    });
+    setupCounterModule({
+        key: 'season', label: 'التحدي الموسمي', btnText: 'إرسال النقطة الموسمية 🚀',
+        target: () => Number(appState.seasonalChallenge.target) || 50,
+        cooldownMs: () => Number(appState.seasonalChallenge.cooldownMs) || 1200,
+        clickBoxId: 'click-box-season', displayId: 'counter-display-season', progressId: 'progress-season',
+        warningId: 'cooldown-warning-season', motivationId: 'motivation-msg-season',
+        submissionAreaId: 'submission-area-season', studentSelectId: 'student-select-season', submitBtnId: 'submit-btn-season',
+        warningText: '⚠️ تأنّ واخشع في الذكر ولا تستعجل!'
+    });
+
+    // ==================== 10. الأذكار اليومية ====================
+    let currentAzkarPeriod = (new Date().getHours() < 12) ? 'morning' : 'evening';
+    let lastAzkarClickAt = 0, nextRequiredDelayMs = 0, isSubmittingAzkar = false;
+
+    const azkarCards = Array.from(document.querySelectorAll('#azkar-cards-container .dhikr-card'));
+    const azkarWarningEl = document.getElementById('cooldown-warning-azkar');
+    const azkarProgressLabel = document.getElementById('azkar-progress-label');
+    const azkarSuccessBox = document.getElementById('success-box-azkar');
+    const periodOpeningEl = document.getElementById('period-opening-dhikr');
+    const periodSuccessMsgEl = document.getElementById('azkar-success-period-msg');
+
+    function getAzkarStorageKey(period) { return `rd_azkar_prog_${getServerDateISO(0)}_${period}`; }
+    function saveAzkarProgress() {
+        safeSet(getAzkarStorageKey(currentAzkarPeriod), JSON.stringify(azkarCards.map(c => parseInt(c.getAttribute('data-current'), 10))));
+    }
+
+    function applyAzkarPeriodUI() {
+        document.getElementById('period-morning-btn').classList.toggle('active', currentAzkarPeriod === 'morning');
+        document.getElementById('period-evening-btn').classList.toggle('active', currentAzkarPeriod === 'evening');
+        if (currentAzkarPeriod === 'morning') {
+            periodOpeningEl.textContent = "أصبحنا وأصبح الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير";
+            periodSuccessMsgEl.textContent = "أحسنت يا بطل! لقد أتممت قراءة أذكار الصباح كاملة. الآن اختر اسمك لتسجيل النقطة:";
+        } else {
+            periodOpeningEl.textContent = "أمسينا وأمسى الملك لله، والحمد لله، لا إله إلا الله وحده لا شريك له، له الملك وله الحمد وهو على كل شيء قدير";
+            periodSuccessMsgEl.textContent = "أحسنت يا بطل! لقد أتممت قراءة أذكار المساء كاملة. الآن اختر اسمك لتسجيل النقطة:";
+        }
+        let savedArr = null;
+        try { const raw = safeGet(getAzkarStorageKey(currentAzkarPeriod), ''); if (raw) savedArr = JSON.parse(raw); } catch (e) {}
+        azkarCards.forEach((card, idx) => {
+            const req = parseInt(card.getAttribute('data-required'), 10);
+            const cur = (Array.isArray(savedArr) && typeof savedArr[idx] === 'number' && savedArr[idx] >= 0 && savedArr[idx] <= req) ? savedArr[idx] : req;
+            card.setAttribute('data-current', String(cur));
+            const badge = card.querySelector('.counter-badge');
+            if (cur <= 0) { card.classList.add('completed'); badge.style.display = 'none'; }
+            else { card.classList.remove('completed'); badge.style.display = 'inline-block'; badge.textContent = `المتبقي: ${cur}`; }
+        });
+        azkarWarningEl.textContent = ''; lastAzkarClickAt = 0; nextRequiredDelayMs = 0;
+        const done = azkarCards.filter(c => c.classList.contains('completed')).length;
+        azkarProgressLabel.textContent = `التقدم: ${done} من ${azkarCards.length} ذكراً`;
+        azkarSuccessBox.style.display = done === azkarCards.length ? 'block' : 'none';
+    }
+
+    document.getElementById('period-morning-btn').addEventListener('click', () => { currentAzkarPeriod = 'morning'; applyAzkarPeriodUI(); });
+    document.getElementById('period-evening-btn').addEventListener('click', () => { currentAzkarPeriod = 'evening'; applyAzkarPeriodUI(); });
+    document.getElementById('reset-azkar-progress-btn').addEventListener('click', async () => {
+        const ok = await showConfirm('إعادة تعيين الأذكار', 'هل تريد تصفير تقدم الأذكار الحالية والبدء من جديد؟');
+        if (!ok) return;
+        safeRemove(getAzkarStorageKey(currentAzkarPeriod));
+        applyAzkarPeriodUI();
+        showToast('تمت إعادة تعيين الأذكار بنجاح.', 'success');
+    });
+
+    document.getElementById('azkar-cards-container').addEventListener('click', (e) => {
+        const card = e.target.closest('.dhikr-card');
+        if (!card || card.classList.contains('completed')) return;
+        const now = getServerNow();
+        if (lastAzkarClickAt > 0 && (now - lastAzkarClickAt) < nextRequiredDelayMs) {
+            azkarWarningEl.textContent = `⏳ تأنّ في قراءة الذكر ولا تستعجل النقر! (انتظر ${Math.ceil((nextRequiredDelayMs - (now - lastAzkarClickAt)) / 1000)} ث)`;
+            return;
+        }
+        azkarWarningEl.textContent = '';
+        lastAzkarClickAt = now;
+        nextRequiredDelayMs = parseInt(card.getAttribute('data-delay'), 10) || 1500;
+        let current = parseInt(card.getAttribute('data-current'), 10);
+        vibrateSafe(45);
+        if (current > 1) {
+            current--; card.setAttribute('data-current', String(current));
+            card.querySelector('.counter-badge').textContent = `المتبقي: ${current}`;
+        } else {
+            card.setAttribute('data-current', '0'); card.classList.add('completed');
+            card.querySelector('.counter-badge').style.display = 'none';
+        }
+        saveAzkarProgress();
+        const done = azkarCards.filter(c => c.classList.contains('completed')).length;
+        azkarProgressLabel.textContent = `التقدم: ${done} من ${azkarCards.length} ذكراً`;
+        azkarSuccessBox.style.display = done === azkarCards.length ? 'block' : 'none';
+        if (done === azkarCards.length) vibrateSafe(450);
+    });
+
+    document.getElementById('submitBtnAzkar').addEventListener('click', () => {
+        if (isSubmittingAzkar) return;
+        if (!azkarCards.every(c => c.classList.contains('completed'))) return showToast("أتمم جميع الأذكار أولاً!", "error");
+        const studentId = document.getElementById('student-select-azkar').value;
+        if (!studentId) return showToast("اختر اسمك من القائمة أولاً!", "warn");
+
+        const studentObj = (appState.students[appState.activeMosqueId] || {})[appState.activeRingId]?.[studentId];
+        const studentName = studentObj ? studentObj.name : 'طالب';
+        const mosqueName = (appState.mosques[appState.activeMosqueId] || {}).name || '';
+        const ringName = ((appState.rings[appState.activeMosqueId] || {})[appState.activeRingId] || {}).name || '';
+        const periodLabel = currentAzkarPeriod === 'morning' ? 'الصباح' : 'المساء';
+        const today = getServerDateISO(0);
+
+        const btn = document.getElementById('submitBtnAzkar');
+        isSubmittingAzkar = true; btn.disabled = true; btn.textContent = "جاري التحقق والحفظ... ⏳";
+        const unlock = () => { isSubmittingAzkar = false; btn.disabled = false; btn.textContent = "إرسال النقطة 🚀"; };
+
+        if (!firebaseReady || !db) {
+            const cur = appState.azkarDailyToday[studentId] || {};
+            if (cur[currentAzkarPeriod]) { showToast(`لقد سجّلت أذكار ${periodLabel} اليوم مسبقاً 🛑`, "warn"); return unlock(); }
+            cur[currentAzkarPeriod] = Date.now();
+            appState.azkarDailyToday[studentId] = cur;
+            if (!appState.scores[studentId]) appState.scores[studentId] = { mosqueId: appState.activeMosqueId, ringId: appState.activeRingId, name: studentName, prayer: 0, azkar: 0, azkarLastUpdated: 0, tahleel: 0, tasbih: 0, season: 0 };
+            appState.scores[studentId].azkar = (Number(appState.scores[studentId].azkar) || 0) + 1;
+            appState.scores[studentId].azkarLastUpdated = Date.now();
+            appState.recentAudit.push({ mosqueId: appState.activeMosqueId, ring_name: ringName, student_name: studentName, action: `إضافة 1 نقطة (أذكار ${periodLabel})`, serverTime: Date.now() });
+            updateStudentStreak(studentId);
+            safeRemove(getAzkarStorageKey(currentAzkarPeriod));
+            applyAzkarPeriodUI();
+            document.getElementById('student-select-azkar').value = '';
+            renderAllUI();
+            showToast(`كفو يا بطل! تم تسجيل نقطة أذكار ${periodLabel} للبطل: ${studentName} 🎉`, "success");
+            return unlock();
+        }
+
+        db.ref(`azkar_daily/${today}/${studentId}/${currentAzkarPeriod}`).transaction(existing => {
+            if (existing !== null) return;
+            return firebase.database.ServerValue.TIMESTAMP;
+        }, (err, committed) => {
+            if (err) { showToast("تعذر الاتصال بالسيرفر.", "error"); return unlock(); }
+            if (!committed) { showToast(`لقد أتممت تسجيل أذكار ${periodLabel} اليوم بالفعل (الحد: نقطة للصباح ونقطة للمساء) 🛑`, "warn"); return unlock(); }
+
+            db.ref(`scores/${studentId}`).transaction(cur => {
+                const next = cur || { mosqueId: appState.activeMosqueId, ringId: appState.activeRingId, name: studentName, prayer: 0, azkar: 0, tahleel: 0, tasbih: 0, season: 0 };
+                next.azkar = (Number(next.azkar) || 0) + 1;
+                next.azkarLastUpdated = firebase.database.ServerValue.TIMESTAMP;
+                return next;
+            }, (err2, committed2) => {
+                if (committed2 && !err2) {
+                    db.ref('activity_logs').push({
+                        mosqueId: appState.activeMosqueId, ringId: appState.activeRingId, studentId,
+                        mosque_name: mosqueName, ring_name: ringName, student_name: studentName,
+                        section: 'azkar', action: `إضافة 1 نقطة (أذكار ${periodLabel})`,
+                        dateISO: today, serverTime: firebase.database.ServerValue.TIMESTAMP
+                    });
+                    updateStudentStreak(studentId);
+                    showToast(`كفو يا بطل! تم تسجيل نقطة أذكار ${periodLabel} للبطل: ${studentName} 🎉`, "success");
+                    safeRemove(getAzkarStorageKey(currentAzkarPeriod));
+                    applyAzkarPeriodUI();
+                    document.getElementById('student-select-azkar').value = '';
+                } else {
+                    showToast("حدث خطأ أثناء تحديث الرصيد.", "error");
+                }
+                unlock();
+            });
+        });
+    });
+    applyAzkarPeriodUI();
+
+    // ==================== 11. لوحة الإدارة والصلاحيات + الميزات الجديدة ====================
+    const adminModal = document.getElementById('admin-modal');
+    const adminAuthSection = document.getElementById('admin-auth-section');
+    const adminDashboardSection = document.getElementById('admin-dashboard-section');
+    const adminAuthMsg = document.getElementById('admin-auth-msg');
+
+    if (!isAuthConfigured) document.getElementById('local-preview-auth-box').style.display = 'block';
+
+    document.getElementById('open-admin-btn').addEventListener('click', () => {
+        syncAdminDropdowns();
+        document.getElementById('admin-announcement-input').value = appState.announcement || '';
+        document.getElementById('admin-season-title').value = appState.seasonalChallenge.title || '';
+        document.getElementById('admin-season-dhikr').value = appState.seasonalChallenge.dhikr || '';
+        document.getElementById('admin-season-badge').value = appState.seasonalChallenge.badgeName || '';
+        document.getElementById('admin-season-target').value = appState.seasonalChallenge.target || 50;
+        document.getElementById('admin-season-active-chk').checked = Boolean(appState.seasonalChallenge.active);
+        adminModal.classList.add('open');
+    });
+    document.getElementById('close-admin-btn').addEventListener('click', () => adminModal.classList.remove('open'));
+    adminModal.addEventListener('click', (e) => { if (e.target === adminModal) adminModal.classList.remove('open'); });
+
+    function applyAdminRoleUI() {
+        const isLoggedIn = Boolean(appState.adminRole);
+        adminAuthSection.style.display = isLoggedIn ? 'none' : 'block';
+        adminDashboardSection.style.display = isLoggedIn ? 'block' : 'none';
+        if (!isLoggedIn) return;
+
+        const isSuper = appState.adminRole === 'super';
+        const pill = document.getElementById('admin-role-pill');
+        pill.className = 'role-pill' + (isSuper ? '' : ' sub');
+        pill.textContent = isSuper ? '👑 مشرف عام' : '🕌 مشرف فرعي';
+        document.getElementById('admin-user-label').textContent = appState.adminLabel;
+
+        document.querySelectorAll('.super-only').forEach(el => { el.style.display = isSuper ? '' : 'none'; });
+        document.getElementById('rings-card-title').textContent = isSuper
+            ? '📚 إدارة الحلقات (إضافة / تعديل / حذف)'
+            : '📚 إضافة حلقات جديدة في مسجدك (صلاحية المشرف الفرعي)';
+        document.getElementById('students-card-title').textContent = isSuper
+            ? '👥 إدارة الطلاب (إضافة / تعديل / حذف)'
+            : '👥 إضافة طلاب جدد إلى حلقات مسجدك (بدون حذف أو تعديل نقاط)';
+
+        syncAdminDropdowns();
+        renderAuditList();
+    }
+
+    function getAllowedAdminMosques() {
+        if (appState.adminRole === 'sub' && appState.adminMosqueId) {
+            const m = appState.mosques[appState.adminMosqueId];
+            return m ? [{ id: appState.adminMosqueId, name: m.name }] : [];
+        }
+        return getMosqueList();
+    }
+
+    function syncCascade(mSelId, rSelId, sSelId, mosquesList) {
+        const mSel = document.getElementById(mSelId);
+        const rSel = document.getElementById(rSelId);
+        const sSel = sSelId ? document.getElementById(sSelId) : null;
+        fillSelect(mSel, mosquesList, null, mSel.value);
+        const rings = getRingsForMosque(mSel.value);
+        fillSelect(rSel, rings, rings.length ? null : '-- لا توجد حلقات --', rSel.value);
+        if (sSel) {
+            const sts = getStudentsForRing(mSel.value, rSel.value);
+            fillSelect(sSel, sts, sts.length ? null : '-- لا يوجد طلاب --', sSel.value);
+        }
+    }
+
+    function syncAdminDropdowns() {
+        const allMosques = getMosqueList();
+        const allowedMosques = getAllowedAdminMosques();
+
+        fillSelect(document.getElementById('admin-manage-mosque-select'), allMosques, null, document.getElementById('admin-manage-mosque-select').value);
+        fillSelect(document.getElementById('admin-sub-mosque-select'), allMosques, null, document.getElementById('admin-sub-mosque-select').value);
+
+        syncCascade('admin-ring-mosque-select', 'admin-manage-ring-select', null, allowedMosques);
+        syncCascade('admin-student-mosque-select', 'admin-student-ring-select', 'admin-manage-student-select', allowedMosques);
+        syncCascade('admin-pts-mosque-select', 'admin-pts-ring-select', 'admin-pts-student-select', allMosques);
+        syncCascade('transfer-src-mosque', 'transfer-src-ring', 'transfer-src-student', allMosques);
+        syncCascade('transfer-dst-mosque', 'transfer-dst-ring', null, allMosques);
+        syncCascade('cert-mosque-select', 'cert-ring-select', 'cert-student-select', allowedMosques);
+    }
+
+    [
+        'admin-ring-mosque-select', 'admin-student-mosque-select', 'admin-student-ring-select',
+        'admin-pts-mosque-select', 'admin-pts-ring-select',
+        'transfer-src-mosque', 'transfer-src-ring', 'transfer-dst-mosque',
+        'cert-mosque-select', 'cert-ring-select'
+    ].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('change', syncAdminDropdowns);
+    });
+
+    // معاينة محلية للصلاحيات
+    document.getElementById('demo-super-admin-btn').addEventListener('click', () => {
+        appState.adminRole = 'super'; appState.adminMosqueId = null; appState.adminLabel = 'معاينة محلية (أ. خالد حاميش)';
+        applyAdminRoleUI(); showToast("تم الدخول بوضع معاينة المشرف العام 👑", "success");
+    });
+    document.getElementById('demo-sub-admin-btn').addEventListener('click', () => {
+        const firstM = getMosqueList()[0];
+        appState.adminRole = 'sub'; appState.adminMosqueId = firstM ? firstM.id : 'mosque_farooq';
+        appState.adminLabel = `معاينة مشرف فرعي (${firstM ? firstM.name : ''})`;
+        applyAdminRoleUI(); showToast("تم الدخول بوضع معاينة المشرف الفرعي 🕌", "success");
+    });
+
+    if (auth) {
+        auth.onAuthStateChanged(async (user) => {
+            if (!user) { appState.adminRole = null; appState.adminMosqueId = null; appState.adminLabel = ''; applyAdminRoleUI(); return; }
+            try {
+                const superSnap = await db.ref('roles/super_admins/' + user.uid).once('value');
+                if (superSnap.val() === true) {
+                    appState.adminRole = 'super'; appState.adminMosqueId = null; appState.adminLabel = user.email || 'مشرف عام';
+                    try {
+                        const mSnap = await db.ref('mosques').once('value');
+                        if (!mSnap.exists()) {
+                            await db.ref().update({
+                                mosques: seed.mosques,
+                                rings: seed.rings,
+                                students: seed.students,
+                                scores: seed.scores,
+                                'settings/announcement': appState.announcement,
+                                seasonal_challenge: appState.seasonalChallenge
+                            });
+                            showToast("تمت تهيئة بيانات المنصة الأولية في قاعدة البيانات الجديدة بنجاح ✅", "success");
+                        }
+                    } catch (seedErr) { console.warn("Seed notice:", seedErr); }
+                    applyAdminRoleUI(); return;
+                }
+                const subSnap = await db.ref('roles/sub_admins/' + user.uid).once('value');
+                const subData = subSnap.val();
+                if (subData && subData.mosqueId) {
+                    appState.adminRole = 'sub'; appState.adminMosqueId = subData.mosqueId;
+                    appState.adminLabel = `${subData.name || user.email} (${(appState.mosques[subData.mosqueId] || {}).name || ''})`;
+                    applyAdminRoleUI(); return;
+                }
+                adminAuthMsg.textContent = "⚠️ هذا الحساب لا يملك صلاحية مشرف في قاعدة البيانات.";
+                auth.signOut();
+            } catch (e) { adminAuthMsg.textContent = "تعذر التحقق من الصلاحيات."; }
+        });
+    }
+
+    document.getElementById('admin-login-submit').addEventListener('click', () => {
+        const email = document.getElementById('admin-email-input').value.trim();
+        const pass = document.getElementById('admin-pass-input').value;
+        adminAuthMsg.textContent = '';
+        if (!auth) { adminAuthMsg.textContent = "⚠️ أضف apiKey الخاص بمشروعك في firebaseConfig لتفعيل الدخول الحقيقي، أو استخدم أزرار المعاينة المحلية بالأسفل."; return; }
+        if (!email || !pass) { adminAuthMsg.textContent = "أدخل البريد الإلكتروني وكلمة المرور."; return; }
+        auth.signInWithEmailAndPassword(email, pass)
+            .then(() => { document.getElementById('admin-pass-input').value = ''; showToast("تم تسجيل الدخول بنجاح ✅", "success"); })
+            .catch(() => { adminAuthMsg.textContent = "❌ بيانات الدخول غير صحيحة."; });
+    });
+
+    document.getElementById('admin-logout-btn').addEventListener('click', () => {
+        if (auth && auth.currentUser) auth.signOut();
+        appState.adminRole = null; appState.adminMosqueId = null; appState.adminLabel = '';
+        applyAdminRoleUI(); showToast("تم تسجيل الخروج.", "success");
+    });
+
+    // --- 1. حفظ / مسح الإعلان الموحد ---
+    document.getElementById('admin-save-announcement-btn').addEventListener('click', () => {
+        if (appState.adminRole !== 'super') return;
+        const text = document.getElementById('admin-announcement-input').value.trim();
+        if (firebaseReady && db && isAuthConfigured) {
+            db.ref('settings/announcement').set(text).then(() => { appState.announcementDismissed = false; showToast("تم نشر الإعلان لجميع المساجد 📢", "success"); }).catch(() => showToast("تعذر النشر.", "error"));
+        } else {
+            appState.announcement = text; appState.announcementDismissed = false; renderAnnouncement();
+            showToast("تم نشر الإعلان لجميع المساجد 📢", "success");
+        }
+    });
+    document.getElementById('admin-clear-announcement-btn').addEventListener('click', () => {
+        if (appState.adminRole !== 'super') return;
+        document.getElementById('admin-announcement-input').value = '';
+        if (firebaseReady && db && isAuthConfigured) {
+            db.ref('settings/announcement').set('').then(() => showToast("تم مسح الإعلان.", "success"));
+        } else {
+            appState.announcement = ''; renderAnnouncement(); showToast("تم مسح الإعلان.", "success");
+        }
+    });
+
+    // --- 2. إدارة التحدي الموسمي ---
+    document.getElementById('admin-save-season-btn').addEventListener('click', () => {
+        if (appState.adminRole !== 'super') return;
+        const title = document.getElementById('admin-season-title').value.trim() || 'التحدي الموسمي';
+        const dhikr = document.getElementById('admin-season-dhikr').value.trim() || 'سبحان الله وبحمده';
+        const badgeName = document.getElementById('admin-season-badge').value.trim() || '🏅 فارس الموسم';
+        const target = Math.max(5, Math.min(500, parseInt(document.getElementById('admin-season-target').value, 10) || 50));
+        const active = document.getElementById('admin-season-active-chk').checked;
+        const payload = { title, dhikr, badgeName, target, cooldownMs: 1200, active, updatedAt: Date.now() };
+        if (firebaseReady && db && isAuthConfigured) {
+            db.ref('seasonal_challenge').set(payload).then(() => showToast("تم تحديث التحدي الموسمي بنجاح 🌙", "success")).catch(() => showToast("تعذر الحفظ.", "error"));
+        } else {
+            appState.seasonalChallenge = payload; renderAllUI(); showToast("تم تحديث التحدي الموسمي بنجاح 🌙", "success");
+        }
+    });
+
+    document.getElementById('admin-archive-season-btn').addEventListener('click', async () => {
+        if (appState.adminRole !== 'super') return;
+        const ok = await showConfirm('أرشفة وإنهاء الموسم', 'سيتم حفظ نتائج الموسم الحالي في الأرشيف وتصفير النقاط الموسمية لبدء موسم جديد. هل أنت متأكد؟');
+        if (!ok) return;
+        const all = getAllFlatStudents();
+        const archivePayload = {
+            title: appState.seasonalChallenge.title,
+            archivedAt: Date.now(),
+            results: all.filter(s => s.season > 0).map(s => ({ name: s.name, mosque: s.mosqueName, ring: s.ringName, points: s.season }))
+        };
+        if (firebaseReady && db && isAuthConfigured) {
+            const updates = {};
+            updates[`archives/season_${getServerDateISO(0)}_${Date.now()}`] = archivePayload;
+            updates['seasonal_challenge/active'] = false;
+            all.forEach(s => { updates[`scores/${s.id}/season`] = 0; });
+            db.ref().update(updates).then(() => showToast("تمت أرشفة الموسم وتصفير نقاطه بنجاح 📦", "success")).catch(() => showToast("تعذرت الأرشفة.", "error"));
+        } else {
+            appState.seasonalChallenge.active = false;
+            all.forEach(s => { if (appState.scores[s.id]) appState.scores[s.id].season = 0; });
+            renderAllUI(); showToast("تمت أرشفة الموسم وتصفير نقاطه بنجاح 📦", "success");
+        }
+    });
+
+    // --- 3. المساجد ---
+    document.getElementById('admin-add-mosque-btn').addEventListener('click', () => {
+        if (appState.adminRole !== 'super') return;
+        const inp = document.getElementById('admin-new-mosque-name');
+        const name = inp.value.trim();
+        if (!name) return showToast("أدخل اسم المسجد الجديد!", "warn");
+        const mId = genId('mosque');
+        const payload = { name, createdAt: Date.now() };
+        if (firebaseReady && db && isAuthConfigured) {
+            db.ref('mosques/' + mId).set(payload).then(() => { inp.value = ''; showToast(`تمت إضافة "${name}" بنجاح 🕌`, "success"); }).catch(() => showToast("تعذرت الإضافة.", "error"));
+        } else {
+            appState.mosques[mId] = payload; appState.rings[mId] = {}; appState.students[mId] = {};
+            inp.value = ''; syncContextSelectors(); syncAdminDropdowns(); renderAllUI();
+            showToast(`تمت إضافة "${name}" بنجاح 🕌`, "success");
+        }
+    });
+
+    document.getElementById('admin-rename-mosque-btn').addEventListener('click', () => {
+        if (appState.adminRole !== 'super') return;
+        const mId = document.getElementById('admin-manage-mosque-select').value;
+        const inp = document.getElementById('admin-rename-mosque-input');
+        const newName = inp.value.trim();
+        if (!mId || !newName) return showToast("اختر المسجد وأدخل الاسم الجديد!", "warn");
+        if (firebaseReady && db && isAuthConfigured) {
+            db.ref(`mosques/${mId}/name`).set(newName).then(() => { inp.value = ''; showToast("تم تعديل اسم المسجد ✏️", "success"); }).catch(() => showToast("تعذر التعديل.", "error"));
+        } else {
+            appState.mosques[mId].name = newName; inp.value = '';
+            syncContextSelectors(); syncAdminDropdowns(); renderAllUI();
+            showToast("تم تعديل اسم المسجد ✏️", "success");
+        }
+    });
+
+    document.getElementById('admin-delete-mosque-btn').addEventListener('click', async () => {
+        if (appState.adminRole !== 'super') return;
+        const mId = document.getElementById('admin-manage-mosque-select').value;
+        if (!mId) return;
+        const ok = await showConfirm('حذف مسجد', `هل أنت متأكد من حذف "${appState.mosques[mId]?.name}" وجميع حلقاته وطلابه؟`);
+        if (!ok) return;
+        const stIds = getAllFlatStudents().filter(s => s.mosqueId === mId).map(s => s.id);
+        if (firebaseReady && db && isAuthConfigured) {
+            const updates = {};
+            updates[`mosques/${mId}`] = null; updates[`rings/${mId}`] = null; updates[`students/${mId}`] = null;
+            stIds.forEach(sid => { updates[`scores/${sid}`] = null; });
+            db.ref().update(updates).then(() => showToast("تم حذف المسجد بنجاح.", "success")).catch(() => showToast("تعذر الحذف.", "error"));
+        } else {
+            delete appState.mosques[mId]; delete appState.rings[mId]; delete appState.students[mId];
+            stIds.forEach(sid => { delete appState.scores[sid]; });
+            syncContextSelectors(); syncAdminDropdowns(); renderAllUI();
+            showToast("تم حذف المسجد بنجاح.", "success");
+        }
+    });
+
+    // --- 4. الحلقات ---
+    document.getElementById('admin-add-ring-btn').addEventListener('click', () => {
+        const mId = document.getElementById('admin-ring-mosque-select').value;
+        if (appState.adminRole === 'sub' && mId !== appState.adminMosqueId) return showToast("لا تملك صلاحية على هذا المسجد.", "error");
+        const nameInp = document.getElementById('admin-new-ring-name');
+        const supInp = document.getElementById('admin-new-ring-supervisor');
+        const name = nameInp.value.trim();
+        if (!mId || !name) return showToast("اختر المسجد وأدخل اسم الحلقة!", "warn");
+        const rId = genId('ring');
+        const payload = { name, supervisor: supInp.value.trim(), createdAt: Date.now() };
+        if (firebaseReady && db && isAuthConfigured) {
+            db.ref(`rings/${mId}/${rId}`).set(payload).then(() => { nameInp.value = ''; supInp.value = ''; showToast(`تمت إضافة حلقة "${name}" بنجاح 📚`, "success"); }).catch(() => showToast("تعذرت الإضافة.", "error"));
+        } else {
+            if (!appState.rings[mId]) appState.rings[mId] = {};
+            if (!appState.students[mId]) appState.students[mId] = {};
+            appState.rings[mId][rId] = payload; appState.students[mId][rId] = {};
+            nameInp.value = ''; supInp.value = '';
+            syncContextSelectors(); syncAdminDropdowns(); renderAllUI();
+            showToast(`تمت إضافة حلقة "${name}" بنجاح 📚`, "success");
+        }
+    });
+
+    document.getElementById('admin-rename-ring-btn').addEventListener('click', () => {
+        if (appState.adminRole !== 'super') return;
+        const mId = document.getElementById('admin-ring-mosque-select').value;
+        const rId = document.getElementById('admin-manage-ring-select').value;
+        const inp = document.getElementById('admin-rename-ring-input');
+        const newName = inp.value.trim();
+        if (!mId || !rId || !newName) return showToast("اختر الحلقة وأدخل الاسم الجديد!", "warn");
+        if (firebaseReady && db && isAuthConfigured) {
+            db.ref(`rings/${mId}/${rId}/name`).set(newName).then(() => { inp.value = ''; showToast("تم تعديل اسم الحلقة ✏️", "success"); }).catch(() => showToast("تعذر التعديل.", "error"));
+        } else {
+            appState.rings[mId][rId].name = newName; inp.value = '';
+            syncContextSelectors(); syncAdminDropdowns(); renderAllUI();
+            showToast("تم تعديل اسم الحلقة ✏️", "success");
+        }
+    });
+
+    document.getElementById('admin-delete-ring-btn').addEventListener('click', async () => {
+        if (appState.adminRole !== 'super') return;
+        const mId = document.getElementById('admin-ring-mosque-select').value;
+        const rId = document.getElementById('admin-manage-ring-select').value;
+        if (!mId || !rId) return;
+        const ok = await showConfirm('حذف حلقة', 'هل أنت متأكد من حذف هذه الحلقة وجميع طلابها؟');
+        if (!ok) return;
+        const stIds = getStudentsForRing(mId, rId).map(s => s.id);
+        if (firebaseReady && db && isAuthConfigured) {
+            const updates = {};
+            updates[`rings/${mId}/${rId}`] = null; updates[`students/${mId}/${rId}`] = null;
+            stIds.forEach(sid => { updates[`scores/${sid}`] = null; });
+            db.ref().update(updates).then(() => showToast("تم حذف الحلقة بنجاح.", "success")).catch(() => showToast("تعذر الحذف.", "error"));
+        } else {
+            delete appState.rings[mId][rId];
+            if (appState.students[mId]) delete appState.students[mId][rId];
+            stIds.forEach(sid => { delete appState.scores[sid]; });
+            syncContextSelectors(); syncAdminDropdowns(); renderAllUI();
+            showToast("تم حذف الحلقة بنجاح.", "success");
+        }
+    });
+
+    // --- 5. الطلاب + نسخ رابط الدعوة ---
+    document.getElementById('admin-copy-selected-ring-link-btn').addEventListener('click', () => {
+        const mId = document.getElementById('admin-student-mosque-select').value;
+        const rId = document.getElementById('admin-student-ring-select').value;
+        if (!mId || !rId) return showToast("اختر المسجد والحلقة أولاً.", "warn");
+        copyTextToClipboard(buildDeepLink(mId, rId)).then(() => showToast("تم نسخ رابط دعوة الحلقة المباشر 🔗", "success"));
+    });
+
+    document.getElementById('admin-add-student-btn').addEventListener('click', () => {
+        const mId = document.getElementById('admin-student-mosque-select').value;
+        const rId = document.getElementById('admin-student-ring-select').value;
+        if (appState.adminRole === 'sub' && mId !== appState.adminMosqueId) return showToast("لا تملك صلاحية على هذا المسجد.", "error");
+        const inp = document.getElementById('admin-new-student-name');
+        const name = inp.value.trim();
+        if (!mId || !rId || !name) return showToast("اختر المسجد والحلقة وأدخل اسم الطالب!", "warn");
+
+        const sid = genId('st');
+        const stPayload = { name, createdAt: Date.now() };
+        const scPayload = { mosqueId: mId, ringId: rId, name, prayer: 0, azkar: 0, azkarLastUpdated: 0, tahleel: 0, tasbih: 0, season: 0 };
+
+        if (firebaseReady && db && isAuthConfigured) {
+            const updates = {};
+            updates[`students/${mId}/${rId}/${sid}`] = stPayload;
+            updates[`scores/${sid}`] = scPayload;
+            db.ref().update(updates).then(() => { inp.value = ''; showToast(`تمت إضافة الطالب "${name}" للحلقة!`, "success"); }).catch(() => showToast("تعذرت الإضافة.", "error"));
+        } else {
+            if (!appState.students[mId]) appState.students[mId] = {};
+            if (!appState.students[mId][rId]) appState.students[mId][rId] = {};
+            appState.students[mId][rId][sid] = stPayload; appState.scores[sid] = scPayload;
+            inp.value = ''; syncContextSelectors(); syncAdminDropdowns(); renderAllUI();
+            showToast(`تمت إضافة الطالب "${name}" للحلقة!`, "success");
+        }
+    });
+
+    document.getElementById('admin-rename-student-btn').addEventListener('click', () => {
+        if (appState.adminRole !== 'super') return;
+        const mId = document.getElementById('admin-student-mosque-select').value;
+        const rId = document.getElementById('admin-student-ring-select').value;
+        const sid = document.getElementById('admin-manage-student-select').value;
+        const inp = document.getElementById('admin-rename-student-input');
+        const newName = inp.value.trim();
+        if (!sid || !newName) return showToast("اختر الطالب وأدخل الاسم الجديد!", "warn");
+        if (firebaseReady && db && isAuthConfigured) {
+            const updates = {};
+            updates[`students/${mId}/${rId}/${sid}/name`] = newName;
+            updates[`scores/${sid}/name`] = newName;
+            db.ref().update(updates).then(() => { inp.value = ''; showToast("تم تعديل اسم الطالب ✏️", "success"); }).catch(() => showToast("تعذر التعديل.", "error"));
+        } else {
+            appState.students[mId][rId][sid].name = newName;
+            if (appState.scores[sid]) appState.scores[sid].name = newName;
+            inp.value = ''; syncContextSelectors(); syncAdminDropdowns(); renderAllUI();
+            showToast("تم تعديل اسم الطالب ✏️", "success");
+        }
+    });
+
+    document.getElementById('admin-delete-student-btn').addEventListener('click', async () => {
+        if (appState.adminRole !== 'super') return;
+        const mId = document.getElementById('admin-student-mosque-select').value;
+        const rId = document.getElementById('admin-student-ring-select').value;
+        const sid = document.getElementById('admin-manage-student-select').value;
+        if (!sid) return;
+        const ok = await showConfirm('حذف طالب', 'هل أنت متأكد من حذف هذا الطالب ونقاطه؟');
+        if (!ok) return;
+        if (firebaseReady && db && isAuthConfigured) {
+            const updates = {};
+            updates[`students/${mId}/${rId}/${sid}`] = null;
+            updates[`scores/${sid}`] = null;
+            db.ref().update(updates).then(() => showToast("تم حذف الطالب بنجاح.", "success")).catch(() => showToast("تعذر الحذف.", "error"));
+        } else {
+            delete appState.students[mId][rId][sid]; delete appState.scores[sid];
+            syncContextSelectors(); syncAdminDropdowns(); renderAllUI();
+            showToast("تم حذف الطالب بنجاح.", "success");
+        }
+    });
+
+    // --- 6. نقل طالب بين الحلقات أو المساجد مع حفظ كامل النقاط ---
+    document.getElementById('admin-transfer-student-btn').addEventListener('click', async () => {
+        if (appState.adminRole !== 'super') return;
+        const srcM = document.getElementById('transfer-src-mosque').value;
+        const srcR = document.getElementById('transfer-src-ring').value;
+        const sid = document.getElementById('transfer-src-student').value;
+        const dstM = document.getElementById('transfer-dst-mosque').value;
+        const dstR = document.getElementById('transfer-dst-ring').value;
+
+        if (!srcM || !srcR || !sid || !dstM || !dstR) return showToast("اختر الطالب والوجهة الجديدة بشكل كامل!", "warn");
+        if (srcM === dstM && srcR === dstR) return showToast("الحلقة الجديدة هي نفسها الحلقة الحالية!", "warn");
+
+        const stObj = (appState.students[srcM] || {})[srcR]?.[sid];
+        if (!stObj) return showToast("تعذر العثور على بيانات الطالب.", "error");
+
+        const ok = await showConfirm('نقل طالب', `هل تريد نقل "${stObj.name}" إلى الحلقة الجديدة مع الاحتفاظ بكامل نقاطه وسلسلة التزامه؟`);
+        if (!ok) return;
+
+        if (firebaseReady && db && isAuthConfigured) {
+            const updates = {};
+            updates[`students/${srcM}/${srcR}/${sid}`] = null;
+            updates[`students/${dstM}/${dstR}/${sid}`] = stObj;
+            updates[`scores/${sid}/mosqueId`] = dstM;
+            updates[`scores/${sid}/ringId`] = dstR;
+            db.ref().update(updates).then(() => showToast(`تم نقل "${stObj.name}" مع حفظ كامل نقاطه بنجاح 🔄`, "success")).catch(() => showToast("تعذر النقل.", "error"));
+        } else {
+            delete appState.students[srcM][srcR][sid];
+            if (!appState.students[dstM]) appState.students[dstM] = {};
+            if (!appState.students[dstM][dstR]) appState.students[dstM][dstR] = {};
+            appState.students[dstM][dstR][sid] = stObj;
+            if (appState.scores[sid]) { appState.scores[sid].mosqueId = dstM; appState.scores[sid].ringId = dstR; }
+            syncContextSelectors(); syncAdminDropdowns(); renderAllUI();
+            showToast(`تم نقل "${stObj.name}" مع حفظ كامل نقاطه بنجاح 🔄`, "success");
+        }
+    });
+
+    // --- 7. مولّد شهادات التقدير الرقمية (PNG) ---
+    function drawCertificateCanvas() {
+        const mId = document.getElementById('cert-mosque-select').value;
+        const rId = document.getElementById('cert-ring-select').value;
+        const sid = document.getElementById('cert-student-select').value;
+        const honorTitle = document.getElementById('cert-title-input').value.trim() || 'الطالب المتميز في حلقة الذكر';
+        const signer = document.getElementById('cert-signer-input').value.trim() || 'أ. خالد حاميش';
+
+        const st = getAllFlatStudents().find(s => s.id === sid);
+        if (!st) { showToast("اختر الطالب أولاً لإصدار الشهادة!", "warn"); return false; }
+
+        const canvas = document.getElementById('cert-canvas');
+        const ctx = canvas.getContext('2d');
+        const W = canvas.width, H = canvas.height;
+
+        // خلفية كريمية فاخرة
+        const grad = ctx.createLinearGradient(0, 0, W, H);
+        grad.addColorStop(0, '#fdfbf7');
+        grad.addColorStop(1, '#f0f6f3');
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, W, H);
+
+        // إطارات إسلامية زمردية وذهبية
+        ctx.strokeStyle = '#1b4d3e';
+        ctx.lineWidth = 18;
+        ctx.strokeRect(24, 24, W - 48, H - 48);
+
+        ctx.strokeStyle = '#c5a880';
+        ctx.lineWidth = 5;
+        ctx.strokeRect(46, 46, W - 92, H - 92);
+
+        ctx.strokeStyle = 'rgba(27, 77, 62, 0.25)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(58, 58, W - 116, H - 116);
+
+        // زخارف الزوايا
+        const corners = [[62, 62], [W - 62, 62], [62, H - 62], [W - 62, H - 62]];
+        ctx.fillStyle = '#c5a880';
+        corners.forEach(([cx, cy]) => {
+            ctx.beginPath(); ctx.arc(cx, cy, 12, 0, Math.PI * 2); ctx.fill();
+        });
+
+        ctx.direction = 'rtl';
+        ctx.textAlign = 'center';
+
+        // العنوان العلوي
+        ctx.fillStyle = '#1b4d3e';
+        ctx.font = '800 34px Tajawal, sans-serif';
+        ctx.fillText('منصة رَوضَة الذِّكر لحلقات المساجد', W / 2, 130);
+
+        ctx.fillStyle = '#b3956b';
+        ctx.font = '800 58px Tajawal, sans-serif';
+        ctx.fillText('شهادة شكر وتقدير', W / 2, 215);
+
+        // خط فاصل ذهبي
+        ctx.strokeStyle = '#c5a880';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(W / 2 - 220, 242); ctx.lineTo(W / 2 + 220, 242); ctx.stroke();
+
+        ctx.fillStyle = '#334155';
+        ctx.font = '500 30px Tajawal, sans-serif';
+        ctx.fillText('تتقدم إدارة المنصة وإشراف المسجد بخالص التقدير والتهنئة إلى الطالب البطل:', W / 2, 310);
+
+        // اسم الطالب
+        ctx.fillStyle = '#1b4d3e';
+        ctx.font = '800 54px Tajawal, sans-serif';
+        ctx.fillText(st.name, W / 2, 395);
+
+        // المسجد والحلقة
+        ctx.fillStyle = '#475569';
+        ctx.font = '700 28px Tajawal, sans-serif';
+        ctx.fillText(`${st.mosqueName}  •  ${st.ringName}`, W / 2, 455);
+
+        // لقب التكريم
+        ctx.fillStyle = '#854d0e';
+        ctx.font = '800 36px Tajawal, sans-serif';
+        ctx.fillText(`🏅 ${honorTitle} 🏅`, W / 2, 525);
+
+        // الإحصاءات
+        ctx.fillStyle = '#1b4d3e';
+        ctx.font = '700 26px Tajawal, sans-serif';
+        ctx.fillText(`مجموع النقاط: ${st.total} نقطة   |   سلسلة الالتزام: ${st.streak} أيام`, W / 2, 595);
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '500 24px Tajawal, sans-serif';
+        ctx.fillText('نسأل الله أن يبارك في همته ويجعل ما قدّمه من ذكرٍ وصلاةٍ على النبي ﷺ في ميزان حسناته.', W / 2, 655);
+
+        // التوقيع والتاريخ
+        ctx.fillStyle = '#1b4d3e';
+        ctx.font = '700 26px Tajawal, sans-serif';
+        ctx.fillText(`التاريخ: ${getServerDateISO(0)}`, W - 260, 745);
+        ctx.fillText(`إشراف وتوقيع: ${signer}`, 260, 745);
+
+        document.getElementById('cert-preview-wrap').style.display = 'block';
+        document.getElementById('download-cert-btn').style.display = 'inline-block';
+        return st.name;
+    }
+
+    document.getElementById('generate-cert-btn').addEventListener('click', () => {
+        if (drawCertificateCanvas()) showToast("تم تجهيز الشهادة! يمكنك تحميلها الآن كصورة PNG 🏅", "success");
+    });
+
+    document.getElementById('download-cert-btn').addEventListener('click', () => {
+        const studentName = drawCertificateCanvas();
+        if (!studentName) return;
+        const canvas = document.getElementById('cert-canvas');
+        const link = document.createElement('a');
+        link.download = `شهادة-${studentName}.png`;
+        link.href = canvas.toDataURL('image/png');
+        link.click();
+        showToast("جاري تحميل الشهادة كصورة PNG جاهزة للإرسال على واتساب ⬇️", "success");
+    });
+
+    // --- 8. تعديل وتصفير النقاط ---
+    document.getElementById('admin-update-points-btn').addEventListener('click', () => {
+        if (appState.adminRole !== 'super') return;
+        const sid = document.getElementById('admin-pts-student-select').value;
+        const sec = document.getElementById('admin-section-select').value;
+        const val = parseInt(document.getElementById('admin-new-points-val').value, 10);
+        if (!sid || isNaN(val) || val < 0) return showToast("اختر الطالب وأدخل قيمة نقاط صحيحة!", "warn");
+        if (firebaseReady && db && isAuthConfigured) {
+            db.ref(`scores/${sid}/${sec}`).set(val).then(() => showToast("تم تحديث النقاط بنجاح ✏️", "success")).catch(() => showToast("تعذر التحديث.", "error"));
+        } else {
+            if (appState.scores[sid]) appState.scores[sid][sec] = val;
+            renderAllUI(); showToast("تم تحديث النقاط بنجاح ✏️", "success");
+        }
+    });
+
+    document.getElementById('admin-reset-ring-btn').addEventListener('click', async () => {
+        if (appState.adminRole !== 'super') return;
+        const mId = document.getElementById('admin-pts-mosque-select').value;
+        const rId = document.getElementById('admin-pts-ring-select').value;
+        const sec = document.getElementById('admin-section-select').value;
+        const clearLogs = document.getElementById('admin-clear-logs-chk').checked;
+        const archiveFirst = document.getElementById('admin-archive-before-reset-chk').checked;
+        if (!mId || !rId) return;
+        const ok = await showConfirm('تصفير القسم', 'هل أنت متأكد من تصفير نقاط هذا القسم لجميع طلاب الحلقة المختارة؟');
+        if (!ok) return;
+
+        const students = getStudentsForRing(mId, rId);
+        const today = getServerDateISO(0);
+        if (firebaseReady && db && isAuthConfigured) {
+            try {
+                if (archiveFirst) {
+                    const snapshotData = {};
+                    students.forEach(s => { snapshotData[s.name] = (appState.scores[s.id] || {})[sec] || 0; });
+                    await db.ref(`archives/${today}_${rId}_${sec}_${Date.now()}`).set(snapshotData);
+                }
+                const updates = {};
+                students.forEach(s => {
+                    updates[`scores/${s.id}/${sec}`] = 0;
+                    if (clearLogs) {
+                        if (sec === 'azkar') updates[`azkar_daily/${today}/${s.id}`] = null;
+                        else if (sec !== 'season') updates[`daily_counts/${today}/${sec}/${s.id}`] = null;
+                    }
+                });
+                await db.ref().update(updates);
+                showToast("تم تصفير القسم للحلقة بنجاح!", "success");
+            } catch (e) { showToast("تعذر التصفير.", "error"); }
+        } else {
+            students.forEach(s => {
+                if (appState.scores[s.id]) appState.scores[s.id][sec] = 0;
+                if (clearLogs) {
+                    if (sec === 'azkar') delete appState.azkarDailyToday[s.id];
+                    else if (appState.dailyCounts[sec]) delete appState.dailyCounts[sec][s.id];
+                }
+            });
+            renderAllUI(); showToast("تم تصفير القسم للحلقة بنجاح!", "success");
+        }
+    });
+
+    // --- 9. تعيين مشرف فرعي ---
+    document.getElementById('admin-add-sub-btn').addEventListener('click', () => {
+        if (appState.adminRole !== 'super') return;
+        const mId = document.getElementById('admin-sub-mosque-select').value;
+        const uid = document.getElementById('admin-sub-uid-input').value.trim();
+        const name = document.getElementById('admin-sub-name-input').value.trim();
+        if (!mId || !uid) return showToast("اختر المسجد وأدخل UID المشرف الفرعي!", "warn");
+        if (firebaseReady && db && isAuthConfigured) {
+            db.ref('roles/sub_admins/' + uid).set({ mosqueId: mId, name: name || 'مشرف فرعي', assignedAt: Date.now() })
+                .then(() => {
+                    document.getElementById('admin-sub-uid-input').value = '';
+                    document.getElementById('admin-sub-name-input').value = '';
+                    showToast("تم منح صلاحية المشرف الفرعي بنجاح 🛡️", "success");
+                }).catch(() => showToast("تعذر حفظ الصلاحية.", "error"));
+        } else {
+            showToast("تُحفظ صلاحية المشرف الفرعي مباشرة في Firebase بعد ربط apiKey.", "warn");
+        }
+    });
+
+    // --- 10. تقارير واتساب ---
+    function exportWhatsApp(scope) {
+        const all = getAllFlatStudents();
+        const medals = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
+        let report = `🕌 *تقرير منصة رَوضَة الذِّكر* (${getServerDateISO(0)})\n`;
+
+        if (scope === 'ring') {
+            const mName = (appState.mosques[appState.activeMosqueId] || {}).name || '';
+            const rName = ((appState.rings[appState.activeMosqueId] || {})[appState.activeRingId] || {}).name || '';
+            const list = all.filter(s => s.mosqueId === appState.activeMosqueId && s.ringId === appState.activeRingId).sort((a, b) => b.total - a.total);
+            report += `${mName} — ${rName}\n\n🏆 *أوائل الحلقة:*\n`;
+            list.slice(0, 5).forEach((s, i) => { report += `${medals[i]} ${s.name}: *${s.total}* نقطة\n`; });
+        } else if (scope === 'mosque') {
+            const mId = appState.adminRole === 'sub' ? appState.adminMosqueId : appState.activeMosqueId;
+            const mName = (appState.mosques[mId] || {}).name || '';
+            const list = all.filter(s => s.mosqueId === mId).sort((a, b) => b.total - a.total);
+            report += `المسجد: *${mName}*\n\n🏆 *أوائل طلاب المسجد:*\n`;
+            list.slice(0, 5).forEach((s, i) => { report += `${medals[i]} ${s.name} (${s.ringName}): *${s.total}* نقطة\n`; });
+        } else {
+            const list = all.slice().sort((a, b) => b.total - a.total);
+            report += `التقرير العام لجميع المساجد والحلقات\n\n🏆 *أوائل الطلاب في المنصة:*\n`;
+            list.slice(0, 5).forEach((s, i) => { report += `${medals[i]} ${s.name} (${s.mosqueName}): *${s.total}* نقطة\n`; });
+        }
+        report += `\nبارك الله في همم أبطالنا وجعله في ميزان حسناتهم 🌿`;
+        copyTextToClipboard(report).then(() => showToast("تم نسخ التقرير بنجاح! الصقه الآن في واتساب 📋", "success"));
+    }
+
+    document.getElementById('copy-whatsapp-ring-btn').addEventListener('click', () => exportWhatsApp('ring'));
+    document.getElementById('copy-whatsapp-mosque-btn').addEventListener('click', () => exportWhatsApp('mosque'));
+    document.getElementById('copy-whatsapp-global-btn').addEventListener('click', () => exportWhatsApp('global'));
+
+    // ==================== 12. ربط مستمعي Firebase (بدون تداخل) ====================
+    let activeTodayRefDate = null;
+    function attachTodayListeners(dateISO) {
+        if (!firebaseReady || !db) return;
+        if (activeTodayRefDate) {
+            db.ref('azkar_daily/' + activeTodayRefDate).off();
+            db.ref('daily_counts/' + activeTodayRefDate).off();
+        }
+        activeTodayRefDate = dateISO;
+        db.ref('azkar_daily/' + dateISO).on('value', (snap) => {
+            appState.azkarDailyToday = snap.val() || {};
+            renderSectionLeaderboard('azkar');
+        });
+        db.ref('daily_counts/' + dateISO).on('value', (snap) => {
+            const val = snap.val() || {};
+            appState.dailyCounts.prayer = val.prayer || {};
+            appState.dailyCounts.tahleel = val.tahleel || {};
+            appState.dailyCounts.tasbih = val.tasbih || {};
+            renderSectionLeaderboard('prayer');
+            renderSectionLeaderboard('tahleel');
+            renderSectionLeaderboard('tasbih');
+        });
+    }
+
+    function initFirebaseListeners() {
+        if (!firebaseReady || !db) return;
+
+        db.ref('.info/serverTimeOffset').on('value', (snap) => {
+            serverTimeOffset = Number(snap.val()) || 0;
+            const newToday = getServerDateISO(0);
+            if (newToday !== appState.todayISO) {
+                appState.todayISO = newToday;
+                attachTodayListeners(newToday);
+            }
+        });
+
+        db.ref('settings/announcement').on('value', (snap) => {
+            if (snap.exists()) { appState.announcement = snap.val() || ''; appState.announcementDismissed = false; renderAnnouncement(); }
+        });
+        db.ref('seasonal_challenge').on('value', (snap) => {
+            if (snap.exists()) { appState.seasonalChallenge = Object.assign({}, appState.seasonalChallenge, snap.val()); renderAllUI(); }
+        });
+        db.ref('mosques').on('value', (snap) => {
+            if (snap.exists()) appState.mosques = snap.val();
+            syncContextSelectors(); syncAdminDropdowns(); renderAllUI();
+        });
+        db.ref('rings').on('value', (snap) => {
+            if (snap.exists()) appState.rings = snap.val();
+            syncContextSelectors(); syncAdminDropdowns(); renderAllUI();
+        });
+        db.ref('students').on('value', (snap) => {
+            if (snap.exists()) appState.students = snap.val();
+            syncContextSelectors(); syncAdminDropdowns(); renderAllUI();
+        });
+        db.ref('scores').on('value', (snap) => {
+            if (snap.exists()) appState.scores = snap.val();
+            renderAllUI();
+        });
+        db.ref('student_streaks').on('value', (snap) => {
+            appState.streaks = snap.val() || {};
+            renderAllUI();
+        });
+        db.ref('activity_logs').limitToLast(20).on('value', (snap) => {
+            appState.recentAudit = Object.values(snap.val() || {});
+            renderAuditList();
+        });
+
+        attachTodayListeners(appState.todayISO);
+    }
+
+    syncContextSelectors();
+    renderAllUI();
+    initFirebaseListeners();
+
+    if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js').catch(() => {});
+        });
+    }
+})();
+</script>
+</body>
+</html>
