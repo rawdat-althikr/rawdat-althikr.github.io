@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "app.netlify.rawdat_althikr.twa",
+        "sha256_cert_fingerprints": ["85:F9:FD:41:01:EA:D9:9F:09:79:DB:8E:EF:20:C3:68:C7:41:CF:EF:E0:1A:49:9E:02:12:AF:DD:65:39:BB:B2"]
+      }
+    }]
