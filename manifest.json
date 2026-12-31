@@ -1,19 +1,44 @@
 {
+  "id": "/",
   "name": "منصة رَوضَة الذِّكر - حلقات المساجد والأذكار",
   "short_name": "روضة الذكر",
   "description": "منصة تفاعلية متعددة المساجد والحلقات لمتابعة الصلاة على النبي والأذكار اليومية وذكر التوحيد والتسبيح والتحدي الموسمي",
-  "start_url": "./index.html",
+  "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#f0f4f2",
-  "theme_color": "#1b4d3e",
+  "orientation": "portrait",
+  "background_color": "#0d3b26",
+  "theme_color": "#14532d",
   "dir": "rtl",
   "lang": "ar",
+  "categories": [
+    "education",
+    "lifestyle"
+  ],
   "icons": [
     {
-      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='40' fill='%231b4d3e'/%3E%3Ctext x='96' y='125' font-size='96' text-anchor='middle' fill='%23c5a880'%3E%F0%9F%95%8C%3C/text%3E%3C/svg%3E",
+      "src": "icon-192.png",
       "sizes": "192x192",
-      "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
